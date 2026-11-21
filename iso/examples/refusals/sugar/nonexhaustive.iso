@@ -1,0 +1,4 @@
+-- Not exhaustive: there is no clause for back 1. The checker must refuse it and name the pattern.
+bad = loop { exit 0 <-> back 0; exit 1 <-> exit 0; back 0 <-> exit 1 }
+
+bad

@@ -1,0 +1,5 @@
+-- The body is not a sum on both sides: trace must be rejected.
+idUnit :: Unit <-> Unit
+idUnit = { unit <-> unit }
+
+trace idUnit

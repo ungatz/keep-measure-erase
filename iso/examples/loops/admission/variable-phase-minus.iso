@@ -1,0 +1,2 @@
+F :: Qubit <-> Qubit F = { left x <-> -1 . left x; right x <-> -1 . right x }
+F on 0

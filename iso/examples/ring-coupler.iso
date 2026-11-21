@@ -1,0 +1,8 @@
+-- The optical coupler of Section 5 and Appendix H, which enters and leaves the
+-- ring with amplitude 4i/5. The closed ring gives the output -1 . unit.
+round ringCoupler : Unit + Unit = {
+  exit unit <-> [3/5 . exit unit + (0 :+ 1) . 4/5 . back unit];
+  back unit <-> [(0 :+ 1) . 4/5 . exit unit + 3/5 . back unit]
+}
+
+trace ringCoupler on unit

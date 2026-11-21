@@ -1,0 +1,4 @@
+{
+  (left unit :: Qubit) <-> [0.707106781188 * (left unit :: Qubit) + 0.707106781188 * (right unit :: Qubit)];
+  (right unit :: Qubit) <-> [0.707106781188 * (left unit :: Qubit) - 0.707106781188 * (right unit :: Qubit)]
+}

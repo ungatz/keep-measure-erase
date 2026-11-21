@@ -1,0 +1,9 @@
+-- extraPort from Section 4.2. Its return value 0 only maps to itself and never
+-- receives amplitude, so the output is still -1 . unit.
+round extraPort : Unit + Qubit = {
+  exit unit <-> [ 3/5 . exit unit + 4/5 . back 1];
+  back 1    <-> [-4/5 . exit unit + 3/5 . back 1];
+  back 0    <-> back 0
+}
+
+trace extraPort on unit

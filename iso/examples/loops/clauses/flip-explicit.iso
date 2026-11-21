@@ -1,0 +1,11 @@
+-- The flip body as four closed clauses. Its coherent trace is -I.
+flipBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+flipBody =
+{
+  left (left unit) <-> [0.6 * left (right unit) + 0.8 * right (right unit)];
+  left (right unit) <-> [0.6 * left (left unit) + 0.8 * right (left unit)];
+  right (left unit) <-> [((-0.8) :+ 0) * left (right unit) + 0.6 * right (right unit)];
+  right (right unit) <-> [((-0.8) :+ 0) * left (left unit) + 0.6 * right (left unit)]
+}
+
+trace flipBody

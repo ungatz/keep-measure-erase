@@ -1,0 +1,7 @@
+round route : Qubit + Unit = {
+  exit 0    <-> back unit;
+  exit 1    <-> exit 0;
+  back unit <-> exit 1
+}
+
+while route on 0.7071067811865475 . 0 + 0.7071067811865475 . 1

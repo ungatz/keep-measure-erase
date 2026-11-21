@@ -1,0 +1,5 @@
+-- The loop-back summand contains a list: trace must be rejected by the type checker.
+idList :: (Unit + [Unit]) <-> (Unit + [Unit])
+idList = { x <-> x }
+
+trace idList

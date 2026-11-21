@@ -1,0 +1,6 @@
+-- tagBit from Section 6. lift keeps its left summand, which pairs the input
+-- with a fresh tag 0, so on input 1 the output is 1 . <0, 1>.
+tagBit :: (Qubit + Qubit) <-> (Qubit x Qubit)
+tagBit = {left x  <-> <0, x>;
+          right x <-> <1, x>}
+lift tagBit on 1

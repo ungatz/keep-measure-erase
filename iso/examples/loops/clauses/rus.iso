@@ -1,0 +1,16 @@
+-- Repeat-until-success body with V = X, R = Z, s = 0.6, c = 0.8.
+-- First column (s V; c R), second column (c V R; -s I). Expected trace: V = X.
+X :: Qubit <-> Qubit
+X = { left unit <-> right unit; right unit <-> left unit }
+
+Z :: Qubit <-> Qubit
+Z = { left unit <-> left unit; right unit <-> ((-1) :+ 0) * right unit }
+
+rusBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+rusBody =
+{
+  left x <-> [let y = X x in 0.6 * left y + let z = Z x in 0.8 * right z];
+  right x <-> [let w = Z x in let y = X w in 0.8 * left y - 0.6 * right x]
+}
+
+trace rusBody

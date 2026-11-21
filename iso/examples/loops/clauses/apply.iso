@@ -1,0 +1,12 @@
+-- trace flipBody is an ordinary iso: apply it to a term. Expected: -1 * left unit.
+X :: Qubit <-> Qubit
+X = { left unit <-> right unit; right unit <-> left unit }
+
+flipBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+flipBody =
+{
+  left x <-> let y = X x in [0.6 * left y + 0.8 * right y];
+  right x <-> let y = X x in [((-0.8) :+ 0) * left y + 0.6 * right y]
+}
+
+(trace flipBody (left unit :: Qubit))

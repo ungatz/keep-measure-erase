@@ -1,0 +1,4 @@
+identity :: Qubit <-> Qubit
+identity = { x <-> x }
+
+identity

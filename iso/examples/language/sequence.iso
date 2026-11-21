@@ -1,0 +1,5 @@
+X :: Qubit <-> Qubit
+X = {0 <-> 1; 1 <-> 0}
+F :: Qubit <-> Qubit
+F = X; X
+F

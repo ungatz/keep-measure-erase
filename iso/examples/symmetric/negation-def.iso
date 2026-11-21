@@ -1,0 +1,4 @@
+neg :: Qubit <-> Qubit
+neg = { left x <-> right x; right x <-> left x }
+
+neg

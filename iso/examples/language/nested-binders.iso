@@ -1,0 +1,5 @@
+I :: ((Unit x Unit) x Unit) <-> ((Unit x Unit) x Unit)
+I = {x <-> x}
+F :: ((Unit x Unit) x Unit) <-> ((Unit x Unit) x Unit)
+F = {x <-> let <<a, b>, unit> = I x in <<a, b>, unit>}
+(F <<unit, unit>, unit>)

@@ -1,0 +1,23 @@
+-- kickbackExact from Section 4.3 and Appendix F.1. Closing the loop gives
+-- I x X, which flips the data bit even though this input entangles it with the
+-- ancilla, so the output is 0.6 . <0, 1> + 0.8 . <1, 0>.
+round kickbackExact : (Qubit x Qubit) + (Qubit x Qubit) = {
+  exit <0, 0> <-> [1/2 . exit <0, 1> + -1/2 . exit <1, 1>
+                + 1/2 . back <0, 1> + -1/2 . back <1, 1>];
+  exit <0, 1> <-> [1/2 . exit <0, 0> + -1/2 . exit <1, 0>
+                + 1/2 . back <0, 0> + -1/2 . back <1, 0>];
+  exit <1, 0> <-> [1/2 . exit <0, 0> + 1/2 . exit <1, 0>
+                + 1/2 . back <0, 0> + 1/2 . back <1, 0>];
+  exit <1, 1> <-> [1/2 . exit <0, 1> + 1/2 . exit <1, 1>
+                + 1/2 . back <0, 1> + 1/2 . back <1, 1>];
+  back <0, 0> <-> [-1/2 . exit <0, 1> + 1/2 . exit <1, 1>
+                + 1/2 . back <0, 1> + -1/2 . back <1, 1>];
+  back <0, 1> <-> [-1/2 . exit <0, 0> + 1/2 . exit <1, 0>
+                + 1/2 . back <0, 0> + -1/2 . back <1, 0>];
+  back <1, 0> <-> [-1/2 . exit <0, 0> + -1/2 . exit <1, 0>
+                + 1/2 . back <0, 0> + 1/2 . back <1, 0>];
+  back <1, 1> <-> [-1/2 . exit <0, 1> + -1/2 . exit <1, 1>
+                + 1/2 . back <0, 1> + 1/2 . back <1, 1>]
+}
+
+trace kickbackExact on 3/5 . <0, 0> + 4/5 . <1, 1>

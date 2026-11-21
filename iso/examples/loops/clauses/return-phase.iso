@@ -1,0 +1,10 @@
+-- Phase i on each clause that enters a return, as Appendix I marks a body, so
+-- every return multiplies the result by i. The output is 0.6 . 0 + 0.8i . 1.
+round returnPhase : Qubit + Qubit = {
+  exit 0 <-> exit 0;
+  exit 1 <-> (0 :+ 1) . back 1;
+  back 0 <-> (0 :+ 1) . back 0;
+  back 1 <-> exit 1
+}
+
+trace returnPhase on 3/5 . 0 + 4/5 . 1

@@ -1,0 +1,3 @@
+X :: Qubit <-> Qubit
+X = {0 <-> 1; 1 <-> 0}
+arr (arr X) on 0

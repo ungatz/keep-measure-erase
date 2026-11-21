@@ -1,0 +1,5 @@
+-- The exit data are qubits (0, 1) and the back data are units: the exit and back data types
+-- differ, so loop cannot give the body the type (D + D) <-> (D + D). The checker must refuse it.
+bad = loop { exit 0 <-> back unit; exit 1 <-> exit 0; back unit <-> exit 1 }
+
+bad

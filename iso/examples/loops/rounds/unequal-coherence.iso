@@ -1,0 +1,4 @@
+-- Distinct exit and return types; the input stays at the exit port.
+stay :: (Qubit + Unit) <-> (Qubit + Unit)
+stay = { x <-> x }
+while stay on 0.7071067811865475 . 0 + 0.7071067811865475 . 1

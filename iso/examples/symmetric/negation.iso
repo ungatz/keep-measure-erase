@@ -1,0 +1,2 @@
+{ (left x :: Qubit) <-> (right x :: Qubit) ;
+  (right x :: Qubit) <-> (left x :: Qubit) }

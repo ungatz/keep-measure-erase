@@ -1,0 +1,7 @@
+-- Allocation and hiding from Section 6: alloc 0 adds a zero qubit, which
+-- discard hides again. The identity I fixes the register types, and the input
+-- comes back as the density matrix [[0.36, 0.48], [0.48, 0.64]].
+I :: Qubit <-> Qubit
+I = {x <-> x}
+
+alloc 0; (I * I); discard on 3/5 . 0 + 4/5 . 1

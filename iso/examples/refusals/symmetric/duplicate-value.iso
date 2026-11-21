@@ -1,0 +1,1 @@
+{unit <-> (left unit :: Qubit) ; unit <-> (right unit :: Qubit)}

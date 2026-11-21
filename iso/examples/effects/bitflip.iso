@@ -1,0 +1,43 @@
+had :: Qubit <-> Qubit
+had =
+{
+  left unit  <-> [0.7071067811865475 * left unit + 0.7071067811865475 * right unit];
+  right unit <-> [0.7071067811865475 * left unit - 0.7071067811865475 * right unit]
+}
+
+tag :: (Qubit + Qubit) <-> (Qubit x Qubit)
+tag =
+{
+  left x  <-> <x, left unit>;
+  right x <-> <x, right unit>
+}
+
+had2 :: (Qubit x Qubit) <-> (Qubit x Qubit)
+had2 =
+{
+  <s, e> <-> let e1 = had e in <s, e1>
+}
+
+cnot21 :: (Qubit x Qubit) <-> (Qubit x Qubit)
+cnot21 =
+{
+  <y, left unit>           <-> <y, left unit>;
+  <left unit, right unit>  <-> <right unit, right unit>;
+  <right unit, right unit> <-> <left unit, right unit>
+}
+
+bitflipU :: (Qubit + Qubit) <-> (Qubit x Qubit)
+bitflipU =
+{
+  z <-> let <s, e0> = tag z in
+       let <s1, e1> = had2 <s, e0> in
+       let <s2, e2> = cnot21 <s1, e1> in
+         <s2, e2>
+}
+
+
+-- Move the prepared tag bit into the sum tag consumed by the body.
+untag :: (Qubit x Qubit) <-> (Qubit + Qubit)
+untag = {<x, 0> <-> left x; <x, 1> <-> right x}
+
+alloc 0 ; untag ; bitflipU ; discard on 0

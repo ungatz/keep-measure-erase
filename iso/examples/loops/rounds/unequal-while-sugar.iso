@@ -1,0 +1,9 @@
+-- The external space is a qubit and the return space is Unit.
+cycle3 :: (Qubit + Unit) <-> (Qubit + Unit)
+cycle3 = {
+  left (left unit) <-> right unit;
+  left (right unit) <-> left (left unit);
+  right unit <-> left (right unit)
+}
+
+while cycle3 on 0.7071067811865475 . 0 + 0.7071067811865475 . 1

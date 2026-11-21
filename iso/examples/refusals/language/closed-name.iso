@@ -1,0 +1,4 @@
+round R : Unit + Unit = {exit unit <-> back unit; back unit <-> exit unit}
+C :: Unit <-> Unit
+C = trace R
+count 2 C

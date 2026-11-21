@@ -1,0 +1,9 @@
+X :: Qubit <-> Qubit
+X = {0 <-> 1; 1 <-> 0}
+
+round flipRound : Qubit + Qubit = {
+  exit x <-> let y = X x in [3/5 . exit y + 4/5 . back y];
+  back x <-> let y = X x in [-4/5 . exit y + 3/5 . back y]
+}
+
+trace flipRound on 0

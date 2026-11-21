@@ -1,0 +1,10 @@
+-- The loop-back summands differ (Unit against Unit + Unit): trace must be rejected.
+f :: (Qubit + Unit) <-> (Unit + Qubit)
+f =
+{
+  left (left unit) <-> right (left unit);
+  left (right unit) <-> right (right unit);
+  right unit <-> left unit
+}
+
+trace f

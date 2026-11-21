@@ -1,0 +1,12 @@
+-- Exit 0 goes back to 0, back 0 exits at 1, exit 1 exits at 0, back 1 loops on itself.
+-- Coherent trace of this body: X = [[0,1],[1,0]]; elim reports right (right unit) dead.
+cycle :: (Qubit + Qubit) <-> (Qubit + Qubit)
+cycle =
+{
+  left (left unit) <-> right (left unit);
+  right (left unit) <-> left (right unit);
+  left (right unit) <-> left (left unit);
+  right (right unit) <-> right (right unit)
+}
+
+trace cycle

@@ -1,0 +1,15 @@
+-- Data qubit D = Unit + Unit (left unit = |0>, right unit = |1>). Body on D + D: exit summand
+-- first, back summand second. c = 0.6, s = 0.8. The body is X on the data and the guard rotation
+--   exit -> c exit + s back,   back -> -s exit + c back.
+-- Coherent trace of this body: -I.
+X :: Qubit <-> Qubit
+X = { left unit <-> right unit; right unit <-> left unit }
+
+flipBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+flipBody =
+{
+  left x <-> let y = X x in [0.6 * left y + 0.8 * right y];
+  right x <-> let y = X x in [((-0.8) :+ 0) * left y + 0.6 * right y]
+}
+
+trace flipBody

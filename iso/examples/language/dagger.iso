@@ -1,0 +1,5 @@
+P :: Qubit <-> Qubit
+P = {0 <-> (0 :+ 1) . 0; 1 <-> 1}
+F :: Qubit <-> Qubit
+F = dagger P
+F

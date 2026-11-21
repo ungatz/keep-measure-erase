@@ -1,0 +1,13 @@
+-- trace (guardRound; phaseBack) from Section 8, with return phase z = -1. At
+-- this phase guardRound no longer changes sign, so the output is 1 . unit.
+round guardRound : Unit + Unit = {
+  exit unit <-> [ 3/5 . exit unit + 4/5 . back unit];
+  back unit <-> [-4/5 . exit unit + 3/5 . back unit]
+}
+
+round phaseBack : Unit + Unit = {
+  exit unit <-> exit unit;
+  back unit <-> -1 . back unit
+}
+
+trace (guardRound; phaseBack) on unit

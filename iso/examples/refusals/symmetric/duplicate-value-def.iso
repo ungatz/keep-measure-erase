@@ -1,0 +1,4 @@
+dup:: Unit <-> Qubit
+dup = {x <-> left unit ; unit <-> right unit}
+
+dup

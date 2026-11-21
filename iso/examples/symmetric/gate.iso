@@ -1,0 +1,18 @@
+{
+  <(left unit :: Qubit), (x :: Qubit)> <->
+  let y =
+  {
+    (left unit :: Qubit) <->
+    [0.707106781188 * (left unit :: Qubit) +
+     0.707106781188 * (right unit :: Qubit)];
+    (right unit :: Qubit) <->
+    [0.707106781188 * (left unit :: Qubit) -
+     0.707106781188 * (right unit :: Qubit)]
+  } x
+  in [0.707106781188 * <(left unit :: Qubit), (y :: Qubit)> +
+      0.707106781188 * <(right unit :: Qubit), (y :: Qubit)>];
+  <(right unit :: Qubit), (x :: Qubit)> <->
+  let y = { (x :: Qubit) <-> x } x
+  in [0.707106781188 * <(left unit :: Qubit), (y :: Qubit)> -
+      0.707106781188 * <(right unit :: Qubit), (y :: Qubit)>]
+}

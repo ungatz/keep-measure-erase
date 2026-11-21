@@ -1,0 +1,38 @@
+had :: Qubit <-> Qubit
+had =
+{
+  left unit <-> [0.707106781188 * left unit + 0.707106781188 * right unit];
+  right unit <-> [0.707106781188 * left unit - 0.707106781188 * right unit]
+}
+
+identity :: Qubit <-> Qubit
+identity = { x <-> x }
+
+neg :: Qubit <-> Qubit
+neg = { left x <-> right x; right x <-> left x }
+
+f :: Qubit <-> Qubit
+f =
+{
+  left x <-> right x;
+  right x <-> left x
+}
+
+uf :: (Qubit × Qubit) <-> (Qubit × Qubit)
+uf =
+{
+  <left unit, y> <-> let a = neg y in <left unit, a>;
+  <right unit, y> <-> <right unit, y>
+}
+
+gate :: (Qubit × Qubit) <-> (Qubit × Qubit)
+gate =
+{
+  <x, y> <-> let a = had x in
+               let b = had y in
+                 let <c, d> = uf <a, b> in
+                   let e = had c in
+                     <e, d>
+}
+
+(uf <left unit, right unit>)

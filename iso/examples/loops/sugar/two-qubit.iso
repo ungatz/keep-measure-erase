@@ -1,0 +1,17 @@
+-- Two-qubit data, D = Qubit x Qubit, so the body acts on D + D (8 basis states).
+-- The body sends every exit <a, b> to back <a, b> and every back <a, b> to exit <b, a>: one trip
+-- round the loop swaps the two qubits, and no pattern loops on itself.
+-- The coherent trace is SWAP, in the order <0,0>, <0,1>, <1,0>, <1,1> of the inputs:
+--   [[1,0,0,0],[0,0,1,0],[0,1,0,0],[0,0,0,1]]  (<0,1> goes to <1,0> and <1,0> to <0,1>).
+swap = loop {
+  exit <0, 0> <-> back <0, 0>;
+  exit <0, 1> <-> back <0, 1>;
+  exit <1, 0> <-> back <1, 0>;
+  exit <1, 1> <-> back <1, 1>;
+  back <0, 0> <-> exit <0, 0>;
+  back <0, 1> <-> exit <1, 0>;
+  back <1, 0> <-> exit <0, 1>;
+  back <1, 1> <-> exit <1, 1>
+}
+
+swap

@@ -1,0 +1,6 @@
+B :: (Unit + (Unit + Qubit)) <-> (Qubit x Qubit)
+B = {left unit <-> [3/5 . <0, 0> + 4/5 . <1, 1>];
+     right (left unit) <-> <0, 1>;
+     right (right 0) <-> <1, 0>;
+     right (right 1) <-> [4/5 . <0, 0> - 3/5 . <1, 1>]}
+hide (lift B) on unit

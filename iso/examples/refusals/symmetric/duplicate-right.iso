@@ -1,0 +1,7 @@
+iso :: Qubit <-> Unit
+iso = {
+ left unit <-> unit ;
+ right unit <-> unit
+}
+
+iso

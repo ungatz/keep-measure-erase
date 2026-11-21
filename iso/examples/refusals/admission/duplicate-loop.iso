@@ -1,0 +1,3 @@
+f = loop { exit unit <-> exit unit; back unit <-> back unit }
+f = loop { exit unit <-> -1 . exit unit; back unit <-> back unit }
+f

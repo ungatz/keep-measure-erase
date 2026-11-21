@@ -1,0 +1,3 @@
+R :: (Qubit + 0) <-> (Qubit + 0)
+R = {exit x <-> exit x}
+trace R on 0

@@ -1,0 +1,9 @@
+-- twoSections from Section 8 and Appendix F: two guardRound loops in sequence,
+-- closed together. Their signs cancel, so the output is 1 . unit.
+round twoSections : Unit + Qubit = {
+  exit unit <-> [9/25 . exit unit + 4/5 . back 0 + 12/25 . back 1];
+  back 0 <-> [-12/25 . exit unit + 3/5 . back 0 + -16/25 . back 1];
+  back 1 <-> [-4/5 . exit unit + 3/5 . back 1]
+}
+
+trace twoSections on unit

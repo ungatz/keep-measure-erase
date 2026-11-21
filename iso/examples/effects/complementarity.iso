@@ -1,0 +1,54 @@
+had :: Qubit <-> Qubit
+had =
+{
+  left unit  <-> [0.7071067811865475 * left unit + 0.7071067811865475 * right unit];
+  right unit <-> [0.7071067811865475 * left unit - 0.7071067811865475 * right unit]
+}
+
+cnot12 :: (Qubit x Qubit) <-> (Qubit x Qubit)
+cnot12 =
+{
+  <left unit, x>           <-> <left unit, x>;
+  <right unit, left unit>  <-> <right unit, right unit>;
+  <right unit, right unit> <-> <right unit, left unit>
+}
+
+swap :: (Qubit x Qubit) <-> (Qubit x Qubit)
+swap =
+{
+  <x, y> <-> <y, x>
+}
+
+tag :: (Qubit + Qubit) <-> (Qubit x Qubit)
+tag =
+{
+  left x  <-> <x, left unit>;
+  right x <-> <x, right unit>
+}
+
+measZ :: (Qubit + Qubit) <-> (Qubit x Qubit)
+measZ =
+{
+  z <-> let <s, e0> = tag z in
+       let <s1, e1> = cnot12 <s, e0> in
+       let <out, garb> = swap <s1, e1> in
+         <out, garb>
+}
+
+-- X-basis readout, with the outcome encoded as computational 0 or 1.
+measX :: (Qubit + Qubit) <-> (Qubit x Qubit)
+measX =
+{
+  z <-> let <s, e0> = tag z in
+       let sX = had s in
+       let <s1, e1> = cnot12 <sX, e0> in
+       let <out, garb> = swap <s1, e1> in
+         <out, garb>
+}
+
+
+-- Move the prepared tag bit into the sum tag consumed by the body.
+untag :: (Qubit x Qubit) <-> (Qubit + Qubit)
+untag = {<x, 0> <-> left x; <x, 1> <-> right x}
+
+had ; alloc 0 ; untag ; measZ ; discard ; alloc 0 ; untag ; measX ; discard on 0

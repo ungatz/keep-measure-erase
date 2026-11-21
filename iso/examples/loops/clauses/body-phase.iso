@@ -1,0 +1,13 @@
+-- Body GP(pi/3) x; CX x c on data x and guard c: every basis state gets the phase
+-- e^{i pi/3} = 0.5 + 0.8660254038i, and the guard flips when x = 1. The guard is the summand tag.
+-- Coherent trace of this body: diag(e^{i pi/3}, e^{2 i pi/3}) = diag(0.5+0.866025i, -0.5+0.866025i).
+phaseBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+phaseBody =
+{
+  left (left unit) <-> (0.5 :+ 0.8660254038) * left (left unit);
+  left (right unit) <-> (0.5 :+ 0.8660254038) * right (right unit);
+  right (left unit) <-> (0.5 :+ 0.8660254038) * right (left unit);
+  right (right unit) <-> (0.5 :+ 0.8660254038) * left (right unit)
+}
+
+trace phaseBody

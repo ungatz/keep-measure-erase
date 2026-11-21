@@ -1,0 +1,4 @@
+identity :: (Unit + Unit) <-> (Unit + Unit)
+identity = { x <-> x }
+
+identity

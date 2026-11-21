@@ -1,0 +1,17 @@
+-- Guard rotation by pi/4 (c = s = 0.7071067812), then the data rotation rotInv (by -pi/4).
+-- Coherent trace of this body: I.
+rotInv :: Qubit <-> Qubit
+rotInv =
+{
+  left unit <-> [0.7071067812 * left unit - 0.7071067812 * right unit];
+  right unit <-> [0.7071067812 * left unit + 0.7071067812 * right unit]
+}
+
+undoBody :: (Qubit + Qubit) <-> (Qubit + Qubit)
+undoBody =
+{
+  left x <-> let y = rotInv x in [0.7071067812 * left y + 0.7071067812 * right y];
+  right x <-> let y = rotInv x in [((-0.7071067812) :+ 0) * left y + 0.7071067812 * right y]
+}
+
+trace undoBody

@@ -1,0 +1,34 @@
+-- The recording loop carries the counter as data.
+-- Data D = Unit + Unit, counter Fin 3 = Unit + Qubit, body on (D x Fin 3) + (D x Fin 3),
+-- exit summand first. The guard rotation is the flip's: (c, s) = (3/5, 4/5), with X on the data.
+X :: Qubit <-> Qubit
+X = { left unit <-> right unit; right unit <-> left unit }
+
+S :: (Unit + Qubit) <-> (Unit + Qubit)
+S =
+{
+  left unit <-> right (left unit);
+  right (left unit) <-> right (right unit);
+  right (right unit) <-> left unit
+}
+
+-- Two clause isos: B1 rotates the guard with the counter as a passenger, B2 advances the counter on the
+-- loop-back summand; the body is B1 then B2.
+B1 :: ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit))) <-> ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit)))
+B1 =
+{
+  left <x, k> <-> let y = X x in [0.6 * left <y, k> + 0.8 * right <y, k>];
+  right <x, k> <-> let y = X x in [((-0.8) :+ 0) * left <y, k> + 0.6 * right <y, k>]
+}
+
+B2 :: ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit))) <-> ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit)))
+B2 =
+{
+  left <y, k> <-> left <y, k>;
+  right <y, k> <-> let j = S k in right <y, j>
+}
+
+countBody :: ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit))) <-> ((Qubit x (Unit + Qubit)) + (Qubit x (Unit + Qubit)))
+countBody = { v <-> let w = B1 v in let u = B2 w in u }
+
+alloc 0 ; trace countBody

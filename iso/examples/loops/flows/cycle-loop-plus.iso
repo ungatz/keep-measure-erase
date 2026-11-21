@@ -1,0 +1,5 @@
+-- Exit 0 goes back to 0, back 0 exits at 1, exit 1 exits at 0, back 1 loops on itself.
+-- Coherent trace of this body: X = [[0,1],[1,0]]; elim reports back 1 dead.
+cycle = loop { exit 0 <-> back 0; exit 1 <-> exit 0; back 0 <-> exit 1; back 1 <-> back 1 }
+
+cycle on 0.7071067811865476 . 0 + 0.7071067811865476 . 1

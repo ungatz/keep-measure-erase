@@ -1,0 +1,2 @@
+round R : Unit + Unit = {x <-> x}
+lift (arr R)

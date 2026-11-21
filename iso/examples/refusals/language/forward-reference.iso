@@ -1,0 +1,5 @@
+F :: Unit <-> Unit
+F = G
+G :: Unit <-> Unit
+G = {unit <-> unit}
+F

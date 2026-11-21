@@ -1,0 +1,12 @@
+-- Guard rotation by pi/4 (c = s = 0.7071067812), then the data rotation by -pi/4, written out on
+-- closed clauses: every coefficient is a product of two of c, s, so +-0.500000000019025 = +-c*c
+-- (the truncated constants make the columns unit up to 7.6e-11).
+-- Coherent trace of this body: I (within 1e-9).
+undo = loop {
+  exit 0 <-> 0.500000000019025 . exit 0 - 0.500000000019025 . exit 1 + 0.500000000019025 . back 0 - 0.500000000019025 . back 1;
+  exit 1 <-> 0.500000000019025 . exit 0 + 0.500000000019025 . exit 1 + 0.500000000019025 . back 0 + 0.500000000019025 . back 1;
+  back 0 <-> -0.500000000019025 . exit 0 + 0.500000000019025 . exit 1 + 0.500000000019025 . back 0 - 0.500000000019025 . back 1;
+  back 1 <-> -0.500000000019025 . exit 0 - 0.500000000019025 . exit 1 + 0.500000000019025 . back 0 + 0.500000000019025 . back 1
+}
+
+undo on 0.7071067811865476 . 0 + 0.7071067811865476 . 1

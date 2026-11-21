@@ -1,0 +1,12 @@
+-- The count of with-reference-count2.iso written out (Section 6.1): alloc 0
+-- prepares the counter and succ 2 advances it on each return. The output is
+-- the same, 0.6 . <0, 0> + -0.8 . <1, 1>.
+round bypassRound : Qubit + Unit = {
+  exit 0 <-> exit 0;
+  exit 1 <-> [ 3/5 . exit 1 + 4/5 . back unit];
+  back unit <-> [-4/5 . exit 1 + 3/5 . back unit]
+}
+
+alloc 0;
+trace (factor; (bypassRound * id); dist; (id + (id * succ 2)));
+swap on 3/5 . 0 + 4/5 . 1

@@ -1,0 +1,15 @@
+The original/ directory reproduces chihyang/iso at revision
+0c98077d09253000e054737c1454a9cd2b4247d5. Its package metadata credits
+Chihyang Hsin. Its BSD-3-Clause license is in original/LICENSE and LICENSE.
+
+The interpreter in src/ adds finite clause checks, round declarations,
+coherent feedback, allocation, hiding, cyclic counts and measured loops.
+The paper examples are in examples/.
+
+The modules in original/src/Perpl include code adapted from
+https://github.com/diprism/perpl, copyright (c) 2021 University of Notre
+Dame. The MIT notice for those portions is in LICENSE-PERPL.
+
+Yafei Yang and Chung-chieh Shan describe the ISO-to-FGG and ISO-to-PERPL
+compilation routes in “Simulating Quantum Computation Using Probabilistic
+Programming,” section 7.1 (https://arxiv.org/abs/2611.21904).

@@ -1,0 +1,3 @@
+P :: (Unit x Unit) <-> (Unit x Unit)
+P = {x <-> x}
+alloc (unit :: Int); P on unit

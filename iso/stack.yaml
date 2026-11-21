@@ -1,0 +1,8 @@
+# GHC 9.6.4; dependency versions are fixed by this snapshot and stack.yaml.lock.
+resolver:
+  url: https://raw.githubusercontent.com/commercialhaskell/stackage-snapshots/master/lts/22/9.yaml
+packages:
+- .
+system-ghc: true
+install-ghc: false
+jobs: 1

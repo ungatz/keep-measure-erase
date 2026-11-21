@@ -1,0 +1,8 @@
+-- The reflection body from the table in Appendix D. Its loop closes to +1 and
+-- the measured loop agrees, so the output is 1 . unit.
+round reflection : Unit + Unit = {
+  exit unit <-> [3/5 . exit unit + 4/5 . back unit];
+  back unit <-> [4/5 . exit unit + -3/5 . back unit]
+}
+
+trace reflection on unit

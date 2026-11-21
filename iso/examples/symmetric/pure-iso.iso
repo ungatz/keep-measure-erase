@@ -1,0 +1,5 @@
+-- A reversible clause table, without allocation, hiding or feedback.
+X :: Qubit <-> Qubit
+X = {0 <-> 1; 1 <-> 0}
+
+(X 0)

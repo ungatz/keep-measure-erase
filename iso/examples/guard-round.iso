@@ -1,0 +1,8 @@
+-- guardRound from Sections 3 and 4. The direct exit has amplitude 3/5 and the
+-- returns add up to -8/5, so the output is -1 . unit.
+round guardRound : Unit + Unit = {
+  exit unit <-> [ 3/5 . exit unit + 4/5 . back unit];
+  back unit <-> [-4/5 . exit unit + 3/5 . back unit]
+}
+
+trace guardRound on unit

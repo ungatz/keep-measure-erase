@@ -1,0 +1,346 @@
+#lang racket
+(require "qsim-compiler.rkt" racket/cmdline)
+
+(define unused identity)
+(define working-directory (make-parameter (current-directory)))
+(define (create-if-not-exist dir)
+  (unless (directory-exists? dir)
+    (make-directory* dir)))
+
+(define (create-case-dir tag name)
+  (create-if-not-exist (build-path (working-directory) (symbol->string tag) (symbol->string name))))
+
+(define (gen-iso-case tag gen-spec f in-size out-size)
+  (to-iso (gen-spec f in-size out-size) (build-path (working-directory) (format "~a-~a-~a.iso" tag in-size out-size))))
+
+(define (gen-qiskit-case tag gen-spec f in-size out-size)
+  (to-qiskit (gen-spec f in-size out-size) (build-path (working-directory) (format "~a-~a-~a.py" tag in-size out-size))))
+
+(define (gen-qasm-case tag gen-spec f in-size out-size)
+  (to-qasm (gen-spec f in-size out-size)
+           (path->string
+            (build-path (working-directory) (format "~a-~a-~a" tag in-size out-size)))))
+
+(define (gen-cirq-case tag gen-spec f in-size out-size)
+  (to-cirq (gen-spec f in-size out-size) (build-path (working-directory) (format "~a-~a-~a.py" tag in-size out-size))))
+
+(define supported-simulators
+  (make-parameter
+   `((iso    . ,gen-iso-case)
+     (qiskit . ,gen-qiskit-case)
+     (qtorch . ,gen-qasm-case)
+     (qsim   . ,gen-cirq-case))))
+
+;;; Oracles
+(define (not n)
+  (if (eq? n 0) 1 0))
+
+(define (to-zero n) 0)
+
+(define (to-one n) 1)
+
+(define (is-even n)
+  (if (even? n) 1 0))
+
+(define (simon-f size c)
+  (λ (n)
+    (min n (bitwise-xor n c))))
+
+;;; Hadamard to the last qubit
+(define (had-to-last-spec f in-size out-size)
+  (let ((circ (to-gate (had-to-last in-size)
+                (para hadamard (range (sub1 in-size) in-size)))))
+    (apply-gate circ in-size)))
+
+;;; Bell state
+(define (bell-cx in-size)
+  (cond
+    ((zero? in-size) (empty-circ))
+    ((zero? (sub1 in-size)) (apply-circ hadamard 0))
+    (else
+     (casc
+      ,(apply-circ hadamard 0)
+      ,(append* (map (λ (v) (apply-circ cx v (add1 v)))
+                     (range 0 (sub1 in-size))))))))
+
+(define (bell-state-spec f in-size out-size)
+  (let* ((n in-size)
+         (circ (to-gate (bell-state n)
+                  ,(bell-cx in-size))))
+    (apply-gate circ 0)))
+
+;;; General Deutsch-Jozsa
+(define (deutsch-jozsa-spec f in-size out-size)
+  (let* ((n (+ in-size out-size))
+         (uf (to-permutation uf in-size out-size f))
+         (circ (to-gate (deutch n)
+                 (para hadamard (range 0 n))
+                 (uf (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ (sub1 (expt 2 out-size)))))
+
+
+;;; Simplified Deutsch Jozsa, constant 0
+(define (simplified-deutsch-jozsa-to-zero f in-size out-size)
+  (let* ((n (add1 in-size))
+         (circ (to-gate (deutsch n)
+                 (para hadamard (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ 1)))
+
+;;; Simplified Deutsch Jozsa, balanced
+(define (simplified-deutsch-jozsa-is-even f in-size out-size)
+  (let* ((n (add1 in-size))
+         (circ (to-gate (deutsch n)
+                 (para hadamard (range 0 n))
+                 (para x (range (- n 2) (- n 1)))
+                 (para cx (range (- n 2) n))
+                 (para x (range (- n 2) (- n 1)))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ 1)))
+
+;;; Deutsch Jozsa, balanced, ISO
+(define (iso-deutsch-jozsa-is-even f in-size out-size)
+  (let* ((n (add1 in-size))
+         (uf (let* ((bvars (map (λ (id) (format "a~a" id))
+                                (range 0 (sub1 in-size))))
+                    (lvar (format "a~a" in-size))
+                    (fvars (append bvars `(#f ,lvar)))
+                    (tvars (append bvars `(#t ,lvar))))
+               (scircuit 'uf n `((,tvars ,tvars)
+                                 (,fvars (let ((,lvar (,x ,lvar)))
+                                           ,(append bvars `(#f ,lvar))))))))
+         (circ (to-gate (deutsch n)
+                 (para hadamard (range 0 n))
+                 (uf (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ 1)))
+
+;;; Deutsch Jozsa, balanced, Qiskit
+(define (qiskit-deutsch-jozsa-is-even f in-size out-size)
+  (let* ((n (add1 in-size))
+         (uf (let ((sn-1 (/ (expt 2 n) 4)))
+               (qcircuit 'uf n
+                 (format
+                  "np.kron(np.eye(~a), np.array([[1,0,0,0],[0,1,0,0],[0,0,0,1],[0,0,1,0]]))"
+                  sn-1))))
+         (circ (to-gate (deutsch n)
+                 (para hadamard (range 0 n))
+                 (uf (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ 1)))
+
+;;; General Simon
+(define (simon-decompose-spec f in-size out-size)
+  (let* ((n (+ in-size out-size))
+         (uf (to-permutation uf in-size out-size f))
+         (circ (to-gate (simon n)
+                 (para hadamard (range 0 in-size))
+                 (uf (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ (sub1 (expt 2 out-size)))))
+
+(define (simon-big-matrix-spec f in-size out-size)
+  (let* ((n (+ in-size out-size))
+         (uf (to-unitary uf in-size out-size f))
+         (circ (to-gate (simon n)
+                 (para hadamard (range 0 in-size))
+                 (uf (range 0 n))
+                 (para hadamard (range 0 in-size)))))
+    (apply-gate circ (sub1 (expt 2 out-size)))))
+
+;;; Grover's algorithm
+(define (mc-rz size)
+  (casc
+   (hadamard (sub1 size))
+   ((mcx size) (range 0 size))
+   (hadamard (sub1 size))))
+
+(define (grover-wrap-x size w)
+  (let ((v (val->bits size w)))
+    (append*
+     (map (λ (v id)
+            (if (zero? v)
+                (apply-circ x id)
+                (empty-circ)))
+          v (range 0 size)))))
+
+;;; A = I - 2|w⟩⟨w|
+;;; where w is the expected number
+(define (grover-a size w)
+  (let ((wrap-seq (grover-wrap-x size w)))
+    (casc
+     ,wrap-seq
+     ,(mc-rz size)
+     ,(reverse wrap-seq))))
+
+;;; A = 2|s⟩⟨s| - I
+;;; where s is the all fused state
+(define (grover-b size)
+  (casc
+   (para hadamard (range 0 size))
+   ,(mc-rz size)
+   (para hadamard (range 0 size))))
+
+(define (grover-iteration A B times)
+  (cond
+    ((zero? times) '())
+    (else (casc ,A ,B ,(grover-iteration A B (sub1 times))))))
+
+(define (grover size w)
+  (let ((A (grover-a size w))
+        (B (grover-b size))
+        (times (floor (/ (* pi (sqrt (expt 2 size))) 4))))
+    (casc
+     (para hadamard (range 0 size))
+     ,(grover-iteration A B times))))
+
+;;; Here, f is supposed to be a constant function that returns the expected
+;;; value from the database.
+(define (grover-spec f in-size out-size)
+  (let ((circ (to-gate (grover in-size)
+                ,(grover in-size (f 0)))))
+    (apply-gate circ 0)))
+
+;;; Quantum Fourier Transform
+(define (ctrl-rz k c-id rz-id)
+  (let ((deg (/ pi (expt 2 k))))
+    (casc
+     ((rz deg) rz-id)
+     (cx c-id rz-id)
+     ((rz (- deg)) rz-id)
+     (cx c-id rz-id)
+     ((phase deg) c-id))))
+
+(define (rotations head-id size)
+  (append*
+   (map (λ (k)
+          (ctrl-rz (add1 (- k head-id)) k head-id))
+        (range (add1 head-id) (+ head-id size)))))
+
+(define (qft in-size head-id)
+  (cond
+    ((eqv? in-size 0) (empty-circ))
+    (else
+     (casc
+      ,(apply-circ hadamard head-id)
+      ,(rotations head-id in-size)
+      ,(qft (sub1 in-size) (add1 head-id))))))
+
+(define (qft-spec f in-size out-size)
+  (let* ((circ (to-gate (qft in-size)
+                 ,(qft in-size 0))))
+    (apply-gate circ 0)))
+
+;;; Decomposed MCX in an exponential way
+(define (mcx-spec f in-size out-size)
+  (let* ((circ (mcx in-size)))
+    (apply-gate circ 0)))
+
+;;; Generate cases
+(define (gen-one-benchmark case-generator algo-name simulator spec oracle f-out-size qubits)
+  (parameterize ((working-directory (build-path (working-directory)
+                                                (symbol->string algo-name)
+                                                (symbol->string simulator))))
+    (map (λ (in-size)
+           (case-generator algo-name spec (oracle in-size) in-size (f-out-size in-size)))
+         qubits)))
+
+(define (gen-benchmarks algo-name specs oracle out-size qubits)
+  (define all-specs
+    (cond
+      ((list? specs) specs)
+      ((procedure? specs) (make-list (length (supported-simulators)) specs))
+      (else (error 'gen-benchmarks "Invalid case spec: must be a list of procedures or one procedure."))))
+
+  (for-each
+   (λ (gen spec simulator)
+     (create-case-dir algo-name simulator)
+     (gen-one-benchmark gen algo-name simulator spec oracle out-size qubits))
+   (map cdr (supported-simulators))
+   all-specs
+   (map car (supported-simulators))))
+
+(define (gen-bell-state tag)
+  (define algo-name tag)
+  (define spec bell-state-spec)
+  (define oracle unused)
+  (define out-size unused)
+  (define qubits (range 1 41))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-had-case tag)
+  (define algo-name tag)
+  (define spec had-to-last-spec)
+  (define oracle unused)
+  (define out-size unused)
+  (define qubits (range 1 41))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-dj-case tag specs oracle^ qubits)
+  (define algo-name tag)
+  (define spec specs)
+  (define oracle (λ (_) oracle^))
+  (define out-size (λ (_) 1))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-simon-decompose-case tag qubits)
+  (define algo-name tag)
+  (define spec simon-decompose-spec)
+  (define oracle (λ (in-size) (simon-f in-size (sub1 (expt 2 in-size)))))
+  (define out-size identity)
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-simon-big-matrix-case tag qubits)
+  (define algo-name tag)
+  (define spec simon-big-matrix-spec)
+  (define oracle (λ (in-size) (simon-f in-size (sub1 (expt 2 in-size)))))
+  (define out-size identity)
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-grover-case w tag)
+  (define algo-name tag)
+  (define spec grover-spec)
+  (define oracle (λ (in-size) (λ (_) w)))
+  (define out-size unused)
+  (define qubits (range 1 8))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-qft tag)
+  (define algo-name tag)
+  (define spec qft-spec)
+  (define oracle unused)
+  (define out-size unused)
+  (define qubits (range 1 20))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-mcx tag)
+  (define algo-name tag)
+  (define spec mcx-spec)
+  (define oracle unused)
+  (define out-size unused)
+  (define qubits (range 1 8))
+  (gen-benchmarks algo-name spec oracle out-size qubits))
+
+(define (gen-cases)
+  (gen-had-case 'had-last-qubit)
+  (gen-bell-state 'bell-state)
+  (gen-dj-case 'deutsch-jozsa-is-even deutsch-jozsa-spec is-even (range 1 5))
+  (gen-dj-case 'deutsch-jozsa-to-zero-simplified simplified-deutsch-jozsa-to-zero to-zero (range 1 21))
+  (gen-dj-case 'deutsch-jozsa-is-even-simplified simplified-deutsch-jozsa-is-even is-even (range 1 21))
+  (parameterize [(supported-simulators `((iso    . ,gen-iso-case)
+                                         (qiskit . ,gen-qiskit-case)
+                                         (qsim   . ,gen-cirq-case)))]
+    (gen-simon-big-matrix-case 'simon (range 1 5)))
+  #;
+  (gen-simon-decompose-case 'simon-decompose (range 1 4))
+  (gen-grover-case 0 'grover)
+  (gen-qft 'qft)
+  (gen-mcx 'mcx))
+
+(command-line
+ #:program "cases"
+ #:once-each
+ [("-d" "--dest") dest "Target directory" (working-directory dest)]
+ #:args ()
+ (gen-cases))

@@ -1,0 +1,358 @@
+cabal-version: 2.2
+
+-- This file has been generated from package.yaml by hpack version 0.39.6.
+--
+-- see: https://github.com/sol/hpack
+
+name:           iso
+version:        0.1.0.0
+synopsis:       Finite symmetric pattern matching and quantum loop interpretations
+description:    Finite symmetric pattern matching with coherent, recording and measured feedback.
+category:       Language
+author:         Chihyang Hsin
+copyright:      2024 Chihyang Hsin
+license:        BSD-3-Clause AND MIT
+license-files:  LICENSE,
+                LICENSE-PERPL
+build-type:     Simple
+extra-source-files:
+    .gitignore
+    package.yaml
+    README.md
+    NOTICE
+    stack.yaml
+    stack.yaml.lock
+    compare-rounds.py
+    certify.py
+    exact_round_source.py
+    examples/alloc-discard.iso
+    examples/case-inside.iso
+    examples/case-outside.iso
+    examples/extra-port.iso
+    examples/flip-on-exit.iso
+    examples/flip-round.iso
+    examples/guard-round.iso
+    examples/hadamard-count2.iso
+    examples/hadamard-measured.iso
+    examples/hadamard-quarter-phase.iso
+    examples/hadamard-test.iso
+    examples/kickback-exact.iso
+    examples/phase-back.iso
+    examples/reflection.iso
+    examples/relative-phase.iso
+    examples/ring-coupler.iso
+    examples/tag-bit.iso
+    examples/two-sections.iso
+    examples/with-reference-count2-discard.iso
+    examples/with-reference-count2-explicit.iso
+    examples/with-reference-count2.iso
+    examples/with-reference-while-explicit.iso
+    examples/with-reference-while.iso
+    examples/with-reference.iso
+    examples/symmetric/cnot-def.iso
+    examples/symmetric/cnot.iso
+    examples/symmetric/deutsch-id.iso
+    examples/symmetric/deutsch-neg.iso
+    examples/symmetric/flip.iso
+    examples/symmetric/gate-def.iso
+    examples/symmetric/gate.iso
+    examples/symmetric/had-def.iso
+    examples/symmetric/had.iso
+    examples/symmetric/identity-def.iso
+    examples/symmetric/identity.iso
+    examples/symmetric/negation-def.iso
+    examples/symmetric/negation.iso
+    examples/symmetric/pair.iso
+    examples/symmetric/pure-iso.iso
+    examples/symmetric/rotate_x.iso
+    examples/symmetric/rotate_y.iso
+    examples/symmetric/rotate_z.iso
+    examples/symmetric/unit.iso
+    examples/loops/admission/independent-loops.iso
+    examples/loops/admission/variable-phase-i.iso
+    examples/loops/admission/variable-phase-minus.iso
+    examples/loops/clauses/apply.iso
+    examples/loops/clauses/body-phase.iso
+    examples/loops/clauses/cycle.iso
+    examples/loops/clauses/cycle3.iso
+    examples/loops/clauses/flip-explicit.iso
+    examples/loops/clauses/flip.iso
+    examples/loops/clauses/inverse-rotation.iso
+    examples/loops/clauses/return-phase.iso
+    examples/loops/clauses/rus.iso
+    examples/loops/clauses/undo.iso
+    examples/loops/clauses/whole-body-phase.iso
+    examples/loops/flows/cycle-loop-plus.iso
+    examples/loops/flows/flip-loop-plus.iso
+    examples/loops/flows/rus-loop-plus.iso
+    examples/loops/flows/undo-loop-plus.iso
+    examples/loops/numerics/dead-aligned-elim.iso
+    examples/loops/numerics/dead-phi-quarter-elim.iso
+    examples/loops/numerics/dead-phi25-elim.iso
+    examples/loops/recording/two-clause-isos.iso
+    examples/loops/recording/unrolled-counter.iso
+    examples/loops/rounds/named/flip-round.iso
+    examples/loops/rounds/named/route-round.iso
+    examples/loops/rounds/unequal-coherence.iso
+    examples/loops/rounds/unequal-count.iso
+    examples/loops/rounds/unequal-erase.iso
+    examples/loops/rounds/unequal-while-sugar.iso
+    examples/loops/rounds/unequal-while.iso
+    examples/loops/sugar/body-phase.iso
+    examples/loops/sugar/cycle.iso
+    examples/loops/sugar/flip.iso
+    examples/loops/sugar/rus.iso
+    examples/loops/sugar/two-qubit.iso
+    examples/loops/sugar/undo.iso
+    examples/effects/alloc-dilation.iso
+    examples/effects/bitflip.iso
+    examples/effects/chan-comp.iso
+    examples/effects/complementarity.iso
+    examples/effects/discard-mix.iso
+    examples/effects/measx.iso
+    examples/effects/measz.iso
+    examples/language/arr.iso
+    examples/language/dagger.iso
+    examples/language/empty-allocation.iso
+    examples/language/empty-external.iso
+    examples/language/empty-pattern.iso
+    examples/language/empty-return.iso
+    examples/language/empty.iso
+    examples/language/hide.iso
+    examples/language/lift.iso
+    examples/language/local-composition.iso
+    examples/language/nested-binders.iso
+    examples/language/scalar-term.iso
+    examples/language/sequence.iso
+    examples/language/sum.iso
+    examples/language/superposition.iso
+    examples/language/tensor.iso
+    examples/language/zero-term.iso
+    examples/refusals/admission/duplicate-loop.iso
+    examples/refusals/admission/variable-half-hadamard.iso
+    examples/refusals/admission/variable-half.iso
+    examples/refusals/clauses/list.iso
+    examples/refusals/clauses/mismatch.iso
+    examples/refusals/clauses/shape.iso
+    examples/refusals/flows/open-type.iso
+    examples/refusals/flows/sum-channel.iso
+    examples/refusals/language/allocated-annotation.iso
+    examples/refusals/language/channel-sum.iso
+    examples/refusals/language/closed-name.iso
+    examples/refusals/language/count-effect.iso
+    examples/refusals/language/different-branch-contexts.iso
+    examples/refusals/language/empty-hidden-factor.iso
+    examples/refusals/language/forward-reference.iso
+    examples/refusals/language/hide-channel.iso
+    examples/refusals/language/input-annotation.iso
+    examples/refusals/language/lift-isometry.iso
+    examples/refusals/language/rectangular-empty.iso
+    examples/refusals/language/unused-variable.iso
+    examples/refusals/language/while-effect.iso
+    examples/refusals/numerics/dead-phi03-elim.iso
+    examples/refusals/numerics/dead-phi11-elim.iso
+    examples/refusals/numerics/dead-probe-named.iso
+    examples/refusals/recording/one-clause-inner-step.iso
+    examples/refusals/recording/one-clause-iso.iso
+    examples/refusals/rounds/unequal-invalid-return.iso
+    examples/refusals/sugar/nonexhaustive.iso
+    examples/refusals/sugar/nonorthogonal.iso
+    examples/refusals/sugar/nonunitary.iso
+    examples/refusals/sugar/types.iso
+    examples/refusals/symmetric/deutsch-jozsa-all-one-9bits.iso
+    examples/refusals/symmetric/deutsch-jozsa-all-one.iso
+    examples/refusals/symmetric/deutsch-jozsa-all-zero-9bits.iso
+    examples/refusals/symmetric/deutsch-jozsa-all-zero.iso
+    examples/refusals/symmetric/deutsch-jozsa-half-one-9bits.iso
+    examples/refusals/symmetric/deutsch-jozsa-half-one.iso
+    examples/refusals/symmetric/deutsch-jozsa-half-zero-9bits.iso
+    examples/refusals/symmetric/deutsch-jozsa-half-zero.iso
+    examples/refusals/symmetric/deutsch-jozsa-unbalanced.iso
+    examples/refusals/symmetric/duplicate-right-2.iso
+    examples/refusals/symmetric/duplicate-right.iso
+    examples/refusals/symmetric/duplicate-value-def.iso
+    examples/refusals/symmetric/duplicate-value.iso
+    examples/refusals/symmetric/flip-duplicate.iso
+    examples/refusals/symmetric/flip-nonexhaustive.iso
+    examples/refusals/symmetric/had-wrong-scale.iso
+    examples/refusals/symmetric/had-wrong-set.iso
+    examples/refusals/symmetric/infinite-iso.iso
+    original/.github/workflows/haskell.yml
+    original/.gitignore
+    original/CHANGELOG.md
+    original/LICENSE
+    original/README.md
+    original/Setup.hs
+    original/iso.cabal
+    original/package.yaml
+    original/stack.yaml
+    original/stack.yaml.lock
+    original/app/Main.hs
+    original/src/ClosureConvert.hs
+    original/src/Command.hs
+    original/src/Convert.hs
+    original/src/Expand.hs
+    original/src/FlatParser.hs
+    original/src/Interp.hs
+    original/src/LinearCheck.hs
+    original/src/OrdComplex.hs
+    original/src/OrthoCheck.hs
+    original/src/PatternMatch.hs
+    original/src/Perpl/Struct/Exprs.hs
+    original/src/Perpl/Struct/Helpers.hs
+    original/src/Perpl/Struct/Lib.hs
+    original/src/Perpl/Struct/Show.hs
+    original/src/Perpl/Util/FGG.hs
+    original/src/Perpl/Util/Helpers.hs
+    original/src/Perpl/Util/Indices.hs
+    original/src/Perpl/Util/JSON.hs
+    original/src/Perpl/Util/RuleM.hs
+    original/src/Perpl/Util/Tensor.hs
+    original/src/Reduce.hs
+    original/src/Repl.hs
+    original/src/RevealFix.hs
+    original/src/Run.hs
+    original/src/Syntax.hs
+    original/src/Translate.hs
+    original/src/TranslateToFgg.hs
+    original/src/TypeCheck.hs
+    original/src/Uniquify.hs
+    original/benchmark/generate_graph.py
+    original/benchmark/test.py
+    original/benchmark/case-generator/cases.rkt
+    original/benchmark/case-generator/qsim-compiler.rkt
+    original/benchmark/benchmark_data_all_opt_36ed159/benchmark_36ed159.log
+    original/benchmark/benchmark_data_expand_opt_b45c745/benchmark_b45c745.log
+    original/benchmark/benchmark_data_no_opt_python_37eb28f/benchmark_37eb28f.log
+    original/test/Spec.hs
+    original/test/cases/cnot-def.iso
+    original/test/cases/cnot.iso
+    original/test/cases/deutsch-id.iso
+    original/test/cases/deutsch-jozsa-all-one-9bits.iso
+    original/test/cases/deutsch-jozsa-all-one.iso
+    original/test/cases/deutsch-jozsa-all-zero-9bits.iso
+    original/test/cases/deutsch-jozsa-all-zero.iso
+    original/test/cases/deutsch-jozsa-half-one-9bits.iso
+    original/test/cases/deutsch-jozsa-half-one.iso
+    original/test/cases/deutsch-jozsa-half-zero-9bits.iso
+    original/test/cases/deutsch-jozsa-half-zero.iso
+    original/test/cases/deutsch-jozsa-unbalanced.iso
+    original/test/cases/deutsch-neg.iso
+    original/test/cases/double-negation-def.iso
+    original/test/cases/double-negation.iso
+    original/test/cases/duplicate-right-2.iso
+    original/test/cases/duplicate-right.iso
+    original/test/cases/duplicate-value-def.iso
+    original/test/cases/duplicate-value.iso
+    original/test/cases/flip-duplicate.iso
+    original/test/cases/flip-nonexhaustive.iso
+    original/test/cases/flip.iso
+    original/test/cases/gate-def.iso
+    original/test/cases/gate.iso
+    original/test/cases/had-def.iso
+    original/test/cases/had-wrong-scale.iso
+    original/test/cases/had-wrong-set.iso
+    original/test/cases/had.iso
+    original/test/cases/higher-order-def.iso
+    original/test/cases/higher-order.iso
+    original/test/cases/identity-def.iso
+    original/test/cases/identity.iso
+    original/test/cases/if-def.iso
+    original/test/cases/infinite-iso.iso
+    original/test/cases/map-global.iso
+    original/test/cases/map-unit.iso
+    original/test/cases/map.iso
+    original/test/cases/negation-def.iso
+    original/test/cases/negation.iso
+    original/test/cases/number.iso
+    original/test/cases/pair.iso
+    original/test/cases/rotate_x.iso
+    original/test/cases/rotate_y.iso
+    original/test/cases/rotate_z.iso
+    original/test/cases/sort-def.iso
+    original/test/cases/sort.iso
+    original/test/cases/union.iso
+    original/test/cases/unit.iso
+
+library
+  exposed-modules:
+      Columns
+      Command
+      Convert
+      Expand
+      Finite
+      FlatParser
+      Floor
+      Interp
+      Legacy.Recursion
+      LinearCheck
+      OrdComplex
+      OrthoCheck
+      Reduce
+      Repl
+      Run
+      Syntax
+      TypeCheck
+  other-modules:
+      Paths_iso
+  autogen-modules:
+      Paths_iso
+  hs-source-dirs:
+      src
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
+  build-depends:
+      base >=4.7 && <5
+    , bytestring >=0.11.5.3
+    , cmdargs >=0.10.22
+    , containers >=0.6.7
+    , flatparse >=0.5.0.2
+    , matrix >=0.3.6.3
+    , repline >=0.4.2.0
+    , semirings >=0.6
+    , transformers >=0.6.1.0
+  default-language: Haskell2010
+
+executable iso-exe
+  main-is: Main.hs
+  other-modules:
+      Paths_iso
+  autogen-modules:
+      Paths_iso
+  hs-source-dirs:
+      app
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N1
+  build-depends:
+      base >=4.7 && <5
+    , bytestring >=0.11.5.3
+    , cmdargs >=0.10.22
+    , containers >=0.6.7
+    , flatparse >=0.5.0.2
+    , iso
+    , matrix >=0.3.6.3
+    , repline >=0.4.2.0
+    , semirings >=0.6
+    , transformers >=0.6.1.0
+  default-language: Haskell2010
+
+test-suite iso-test
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  other-modules:
+      Paths_iso
+  autogen-modules:
+      Paths_iso
+  hs-source-dirs:
+      test
+  ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N1
+  build-depends:
+      base >=4.7 && <5
+    , bytestring >=0.11.5.3
+    , cmdargs >=0.10.22
+    , containers >=0.6.7
+    , flatparse >=0.5.0.2
+    , iso
+    , matrix >=0.3.6.3
+    , repline >=0.4.2.0
+    , semirings >=0.6
+    , transformers >=0.6.1.0
+  default-language: Haskell2010

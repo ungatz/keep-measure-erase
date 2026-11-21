@@ -1,0 +1,4 @@
+-- The codomain changes the type of the return port, so feedback cannot close.
+bad :: (Unit + Qubit) <-> (Qubit + Unit)
+bad = { left x <-> right x; right x <-> left x }
+while bad

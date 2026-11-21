@@ -1,0 +1,10 @@
+{
+  <(right unit :: Qubit), (x :: Qubit)> <->
+  <(right unit :: Qubit), (x :: Qubit)> ;
+
+  <(left unit :: Qubit), (right unit :: Qubit)> <->
+  <(left unit :: Qubit), (left unit :: Qubit)> ;
+
+  <(left unit :: Qubit), (left unit :: Qubit)> <->
+  <(left unit :: Qubit), (right unit :: Qubit)>
+}

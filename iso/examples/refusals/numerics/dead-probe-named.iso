@@ -1,0 +1,9 @@
+-- A weakly coupled near-unit return; numerical elimination is refused.
+dead = loop {
+  exit 0 <-> 0.99999999999999500 . exit 0 + 0.00000010000000000 . back 0;
+  exit 1 <-> 0.99999999999999500 . exit 1 + 0.00000010000000000 . back 1;
+  back 0 <-> -0.00000010000000000 . exit 0 + 0.99999999999999500 . back 0;
+  back 1 <-> -0.00000010000000000 . exit 1 + 0.99999999999999500 . back 1
+}
+
+dead
