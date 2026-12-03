@@ -1,4 +1,4 @@
-\documentclass[acmsmall,screen,review,anonymous,nonacm]{acmart}
+\documentclass[acmsmall,screen,nonacm]{acmart}
 
 \usepackage{amsthm}
 \usepackage{enumitem}
@@ -419,8 +419,6 @@
 \numberwithin{equation}{section}
 \settopmatter{printacmref=false, printfolios=true}
 \setcopyright{none}
-\acmConference[PLDI]{ACM SIGPLAN Conference on Programming Language Design and Implementation}{}{}
-\acmYear{2027}
 
 
 \newenvironment{programfigure}
@@ -428,7 +426,7 @@
  {\end{minipage}\par\addvspace{\intextsep}}
 \newcommand{\picdir}{figures}
 \newcommand{\pic}[3]{\par\begin{figure}[!htbp]\centering
-  \includegraphics[max width=\linewidth]{\picdir/#1.pdf}
+  \includegraphics[max width=\linewidth,alt={#3}]{\picdir/#1.pdf}
   \caption{#2}\label{fig:#1}\Description{#3}\end{figure}\par}
 \newcommand{\sheetpic}[3]{{\renewcommand{\picdir}{figures}\pic{#1}{#2}{#3}}}
 \newcommand{\clocktype}{[K]}
@@ -452,77 +450,78 @@
 \binoppenalty=10000
 \title{Keep, Measure, Erase}
 \subtitle{What a Quantum Loop Does with Its History}
-\author{Anonymous Author(s)}
-\affiliation{\institution{}\city{}\country{}}
+\author{Sanad Kadu}
+\affiliation{\institution{Indiana University}\city{Bloomington}\state{Indiana}\country{USA}}
+\email{sdkadu@iu.edu}
+\author{Amr Sabry}
+\affiliation{\institution{Indiana University}\city{Bloomington}\state{Indiana}\country{USA}}
 \begin{abstract}
-Quantum loops have a reputation for paradox. We trace the paradoxes to
-a single fact: the history of a quantum loop, the record of how many
-times its body ran, is itself quantum information. In a small quantum language in the $\Pi$ family we can leave this history implicit, keep it, or measure it. The coherent loop is the direct-sum trace of its body:
-for every finite unitary body it is total and unitary and compiles exactly
-into loop-free code over a field with decidable equality. A lossless optical network realizes this trace in steady light of one frequency
-when each return path delays the wave by a whole number of cycles.
-Keeping and measuring use two universal constructions on quantum processes:
-$\mathcal R$ adds allocation for a finite counter, and $\mathcal L$ adds hiding
-so we can discard a fresh copy of the guard. Classical feedback then repeats the call on the returning outcome. Measuring the guard on every round gives the
-same data as keeping the exact number of returns and then forgetting it.
-Forgetting gives the coherent data exactly when the same count state
-factors out on every input. A finite test on the loop body decides when this holds, so a compiler
-can safely replace a coherent loop by a measured one in any channel context, even on entangled inputs. Averaging the coherent loop's output density matrix over a uniformly random return phase
-yields the measured data, and averaging the circulating weight gives the measured loop's mean number of returns.
-We implement the language with all three loops and run the paper's examples in it,
-using a floating-point interpreter and exact checks on real rational tables.
+Quantum loops have a reputation for paradox. We study the single fact that we find common among the
+proposed formulations of quantum loops, namely that the history of a quantum loop, the record of how
+many times its body ran, is itself quantum information. We survey what happens when we leave this
+history implicit, keep it, or measure it. We develop our ideas in a small quantum language from the
+$\Pi$ family and its extensions. We first leave the history implicit by adding the coherent unitary
+loop to the base language, denoted by the direct-sum trace in the category of finite-dimensional
+Hilbert spaces and the unitaries between them. From the physics side, we show that this trace can be
+computed using a lossless optical network working with steady light of one frequency. To record the
+history of a quantum loop, either by keeping a count or by measuring the guard at each turn, we use
+two universal constructions on quantum processes to extend the base unitary language with the
+ability to allocate a finite counter and to hide, so that we can mimic measurement by discarding a
+fresh copy of the guard. Finally, we show when different ways of handling the history of a quantum
+loop behave the same. We prove that measuring the guard on every round gives the same output as
+keeping the exact count and then ignoring it. Leaving the count implicit and measuring the guard
+give the same output exactly when the same count state factors out on every input. A finite test on
+the loop body decides when this holds, so a compiler can safely replace a coherent loop by a
+measured one in any channel context, even on entangled inputs. We implement the language with all
+three loops and run the paper's examples in it, using a floating-point interpreter and exact checks
+on real rational tables.
 \end{abstract}
 \maketitle
 \hypersetup{citecolor=ink,linkcolor=ink,urlcolor=muted}
 
 \section{Introduction}
 
-Can a quantum computer run a loop? The question sounds settled, yet
-the answers on record seem to contradict one another. Let the loop's guard
-be in superposition, so that one branch exits after three rounds while
-another keeps going. If a clock records when each branch halts, branches
-that leave different records do not interfere~\cite{Myers97Halting,LindenPopescu98Halting}.
-A second approach says the loop must measure its guard on every round, which leaves a classical loop
-running over quantum data~\cite{YingFeng10QuantumLoop}. The measurement supplies a Boolean
-condition, as in Q\#'s \code{repeat ... until} or OpenQASM~3's
-\code{while}~\cite{QSharpDocsLoops,OpenQASMClassicalInstructions,CrossEtAl22OpenQASM}.
-A third keeps
-the guard coherent but bounds the rounds and pads shorter branches until
-all reach the same control state at the same step~\cite{YuanVillanyiCarbin24QCM,ZhangYing25QRM}. A fourth
-defines the loop as an infinite sum over the paths of its control
-flow~\cite{Bartha14QuantumTuringAutomata}. Andr\'es-Mart\'inez compares the clock's record with this path sum~\cite[Introduction]{AndresMartinez22Thesis}.
-In our approach, the differences arise from a single design choice,
-namely what to do with the iteration count:
+How can we run a loop on a quantum computer? The question is of interest to many recent
+papers~\cite{YuanVillanyiCarbin24QCM,ZhangYing25QRM,AssoliniDiPierro25Loops}, and each gives its own
+answer, each uniquely handling the quirks associated with quantum data. A loop in a quantum machine
+can have a guard in a superposition of pass and fail, so that one branch exits after three rounds
+while another keeps going. If a clock records when each branch halts, then branches that leave
+different records do not interfere~\cite{Myers97Halting,LindenPopescu98Halting}. A second approach
+is to measure the guard at each turn, which is like a classical loop running over quantum
+data~\cite{YingFeng10QuantumLoop}. By measuring we get a Boolean condition, as in Q\#'s \code{repeat
+... until} or OpenQASM~3's
+\code{while}~\cite{QSharpDocsLoops,OpenQASMClassicalInstructions,CrossEtAl22OpenQASM}, that
+specifies whether to continue or not. A third approach keeps the guard coherent but bounds the
+rounds and pads shorter branches until all branches reach the same control state at the same
+step~\cite{YuanVillanyiCarbin24QCM,ZhangYing25QRM}. The final approach, which we find the most
+interesting, defines the loop as an infinite sum over the paths of its control
+flow~\cite{Bartha14QuantumTuringAutomata}. It is also the focus of Andr\'es-Mart\'inez's thesis,
+where he compares the clock's record with this path sum~\cite[Introduction]{AndresMartinez22Thesis}.
+In this paper, the differences arise from a single design choice, namely what to do with the
+iteration count:
 \begin{itemize}
 \item \textbf{Keep it.} Return the count with the data, modulo $K$ for a register of size $K$.
 \item \textbf{Measure it.} Measure the guard after each call to decide whether to continue.
-\item \textbf{Erase it.} Never write the count, so that the exit amplitudes add at the output.
+\item \textbf{Erase it.} We leave the count implicit. It exists but we never record it, so that the
+exit amplitudes can interfere at the output.
 \end{itemize}
-For classical programs the three coincide on the returned data
-when the count is ignored, which is why classical languages never
-had to choose.
-For quantum programs they give three different loop constructs, and a
-language that provides only one has chosen for its programmers.
-We make the choice explicit in our language, so a programmer can write the loop they want.
+For classical programs the three coincide and give the same output when the count is ignored. For
+quantum programs they give three different loop constructs, and a language that expresses only one
+has in a way restricted its programmer. We make the choice explicit in our language, allowing the programmer to write the loop they want.
 
-Why should the count matter when nobody reads it? A quantum loop can
-exit on its third call and on its fifth, in superposition,
-and both exits can reach the same output. There the two contributions
-combine as complex amplitudes, which behave like signed weights: they
-can reinforce or cancel, so the final answer depends on both. A
-counter tags each contribution with its iteration number, and
-contributions with different tags stay apart whether or not anyone
-reads the tags. As in Bohr's two-slit example, leaving out the device that records the path
-can change the answer~\cite[Fig.~3]{Bohr49Einstein}.
-For a reversible programmer the count is garbage that still carries information:
-if each round leaves a different tag, discarding the tags does not erase them: it gives the same
-data as measuring the guard on every round.
-Untagged, the contributions of all iteration counts
-add into a single map, the infinite sum of the fourth answer.
-Category theory calls this map the direct-sum trace of the loop
-body~\cite{JSV96,Bartha14QuantumTuringAutomata}, and the geometry of
-interaction computes it with its execution
-formula~\cite{AbramskyHaghverdiScott02GoI}.
+A quantum loop can exit on its third round and on its fifth together in superposition, and when both exits
+can reach the same output their two contributions combine as complex amplitudes. These amplitudes behave like signed weights that can add up or cancel out, and the final answer
+depends on such \emph{interference}, which, it seems, happens only when we do not observe. If we
+keep a counter, then we essentially add a tag to each contribution corresponding to its iteration number. The
+contributions with different tags do not interfere and stay apart. What we have here is the same as in Bohr's two-slit example,
+where leaving out the device that records the path can change the
+answer~\cite[Fig.~3]{Bohr49Einstein}. For a reversible programmer the count is essentially garbage
+that still carries some information. Also, since each round leaves a different tag, discarding the
+tags does not erase them. It just gives the same data as measuring the guard on every round. If we
+do not tag, then the contributions of all iteration counts add into a single map, the infinite sum
+of the fourth approach. Category theory calls this map the direct-sum trace of the loop
+body~\cite{JSV96,Bartha14QuantumTuringAutomata}, and the geometry of interaction computes it with
+its execution formula~\cite{AbramskyHaghverdiScott02GoI}.
 
 \par\medskip\noindent\begin{minipage}[c]{.72\linewidth}
 \setlength{\parindent}{1em}\indent
@@ -581,78 +580,88 @@ compositional meaning on channels, since branches that differ by a global phase 
 give different controlled gates, and they find it seemingly incompatible with
 recursion~\cite[\S\S~2, 3, 5]{BadescuPanangaden15}.
 
-For loops the proposals differ. Yuan et al.\ prove that the classical conditional jump cannot be lifted to
-superposition, with or without a jump history, and conclude that a machine with a program counter
-can leave the number of iterations in superposition only below a classical
-bound~\cite[\S\S~1.2, 1.3]{YuanVillanyiCarbin24QCM}. In their
-bounded loop the count is an input, which tells each branch how often to repeat an operation.
-Their padding assumes a common upper bound: shorter branches execute no-ops until all reach the
-same control state at the same
-step~\cite[\S~6.1, Fig.~7]{YuanVillanyiCarbin24QCM}. Reading the
-clock then reveals nothing about the count, which is still in the input. Register-machine
-compilation likewise computes waits within a time bound~\cite[\S~5]{ZhangYing25QRM}. Ying, Yu and Feng instead
-record the history as the loop runs: every round uses a fresh
-coin~\cite[\S~6]{YingYuFeng12Control}, so that in Ying's loop $k$ returns and an exit spell
-$1^k0$~\cite[Eq.~(34)]{Ying14QuantumRecursion}, and Assolini and Di Pierro likewise copy each
-test into a fresh qubit~\cite[\S~4]{AssoliniDiPierro25Loops}.
+For loops the proposals differ. Yuan et al.\ show that the classical conditional jump cannot be made to work on data in
+superposition, with or without tracking jump history. They conclude that a machine with a program
+counter can leave the number of iterations in superposition only below a classical bound that is the
+same in every branch~\cite[\S\S~1.2, 1.3]{YuanVillanyiCarbin24QCM}. Their loop is bounded by the
+value of a classical argument, and the count is always present as an input, which specifies for each
+branch how often to repeat an operation. They pad
+the shorter branches by executing no-ops until all branches reach the same control state at the same
+step~\cite[\S~6.1, Fig.~7]{YuanVillanyiCarbin24QCM}. Reading the clock then reveals nothing about
+the count, which is still in the input. Register-machine compilation likewise computes waits within
+a time bound~\cite[\S~5]{ZhangYing25QRM}. Ying, Yu and Feng instead record the history as the loop
+runs, such that every round uses a fresh coin~\cite[\S~6]{YingYuFeng12Control}
+\cite{Ying14QuantumRecursion}, and Assolini and Di Pierro likewise copy each test into a fresh
+qubit~\cite[\S~4]{AssoliniDiPierro25Loops}.
 
-All of these loops treat termination classically: every branch ends at a definite round, which an
-outcome reveals, a bound fixes in advance, or fresh qubits record. The alternative is the infinite sum
-over the paths of a loop's control flow~\cite{Bartha14QuantumTuringAutomata}, in which no round is
-the last. Andr\'es-Mart\'inez gives a new proof that this sum is well defined and a body on which it
-differs from the measured loop~\cite[Thm.~3.3.15, \S~3.3.3]{AndresMartinez22Thesis}. Yet he judges
-this reading of a program not physically sound, because different paths would interact as if their
+A sort of definiteness seems to be characteristic of treating termination classically. For example,
+in all these loops every branch ends at a definite round that an outcome reveals, a bound fixes in
+advance, or fresh qubits record. The alternative way to treat termination seems to us more quantum.
+It is when we define the loop as an infinite sum over the paths of its control
+flow~\cite{Bartha14QuantumTuringAutomata}, where no round is the last. Andr\'es-Mart\'inez in his
+thesis gives a new proof that this sum is well defined and also gives a body on which it differs
+from the measured loop~\cite[Thm.~3.3.15, \S~3.3.3]{AndresMartinez22Thesis}. Yet he notes that this
+reading of a program is not physically sound, because different paths would interact as if their
 outputs appeared at one instant. To avoid this he adds a delay, so that only exits at the same time
 step interfere~\cite[Introduction, \S~5.1]{AndresMartinez22Thesis}, and when every return takes one
 step the time of exit again marks the round. For plane waves in place of particles, he notes,
 feedback needs no delay, since such a wave is in a sense everywhere at every
-instant~\cite[\S~5.3]{AndresMartinez22Thesis}. We work with such waves: in
-steady light of one frequency, all trips around a ring reach the output together.
+instant~\cite[\S~5.3]{AndresMartinez22Thesis}. We work with such waves, in steady light of one
+frequency, where all trips taken around a ring reach the output together.
 
-To ask when a loop terminates is to ask for a count, so the question has an answer only for a
-loop that records one. We therefore sort loops by whether they keep, measure or erase the count.
+To ask when a loop terminates is to ask for a count, so the question in a way makes sense only for a
+loop that records the count. We therefore sort loops by whether they keep it, measure it or leave it
+implicit, which we call erasing the count.
 
-We write the three loops in \textsc{iso}, a small quantum language based on reversible
-pattern matching~\cite{CaretteEtAl24,SabryValironVizzotto18}. We work with explicit tables, one column per basis input ($2^q$ for $q$ qubits), so the unit of compilation is a small body such as the ring's junction. To close it, \code{trace} feeds the state straight back, $\mathsf{count}_K$ also counts
-the returns modulo~$K$, and \code{while} measures the guard after each call.
-The exits on the third and fifth calls have made two and four returns.
-If we start a bit at zero and flip it on each return, both exits leave it at zero and can still
-interfere. Measuring the guard on the third call tells them apart,
-since one exits and the other returns.
+We write the three loops in \textsc{iso}, a small quantum language based on reversible pattern
+matching~\cite{CaretteEtAl24,SabryValironVizzotto18}. In this paper a loop body is given as an
+explicit table that has one column for each basis input, which is $2^q$ columns for $q$ qubits. With
+\code{trace} the state is fed straight back, with $\mathsf{count}_K$ we also count the returns
+modulo~$K$, and with \code{while} we measure the guard after each call. To see how they differ, take
+the exits on the third and the fifth call, which have made two and four returns. Suppose we start a
+bit at zero and flip it on each return. Then both exits leave the bit at zero, so they can still
+interfere. If we instead measure the guard on the third call we can tell them apart, because one of
+them exits there and the other returns.
 
 \begin{itemize}
 \item \textbf{Coherent feedback compiles to a unitary gate.} We compile Bartha's finite unitary trace~\cite[Thm.~8]{Bartha14QuantumTuringAutomata} to a loop-free clause table by eliminating one return value at a time, following Andr\'es-Mart\'inez~\cite[proof of Thm.~3.3.15]{AndresMartinez22Thesis} (Section~\ref{sec:trace}).
 \item \textbf{Optics already builds the coherent loop.} For a unitary whose matrix is known, a
-  lossless optical network in steady light realizes the same trace, whose physical interpretation
-  Fairbanks and Selinger leave
-  open~\cite[\S~1, App.~B]{FairbanksSelinger25Traces} (Section~\ref{sec:light}).
-\item \textbf{Keeping and measuring come from two universal constructions.}
-  James and Sabry recover irreversible classical programs from reversible ones by effects
-  that create and erase information~\cite{JamesSabry12InformationEffects}, and Heunen and
-  Kaarsgaard recover measurement from unitaries in the same way, leaving iteration open~\cite[\S~7]{HeunenKaarsgaard22Effects}.
-  Allocation supplies the counter and hiding lets the caller discard it~\cite{HeunenKaarsgaard22Effects,HuotStaton18}.
-  Classical feedback on the returning measurement outcome gives \code{while}, with the same data as discarding an exact count, and this loop terminates with probability one (Section~\ref{sec:effects}).
+lossless optical network in steady light realizes the same trace. We show that this fits the
+physical interpretation that Fairbanks and Selinger leave open~\cite[\S~1,
+App.~B]{FairbanksSelinger25Traces} (Section~\ref{sec:light}).
+\item \textbf{We get the ability to keep and measure from two universal constructions.} We use information
+effects, initially formulated by James and Sabry to recover irreversible classical programs from
+reversible ones~\cite{JamesSabry12InformationEffects}. Later, Heunen and Kaarsgaard recovered
+measurement from unitaries using the same two effects~\cite{HeunenKaarsgaard22Effects}. The first effect gives us the ability to allocate, which we use to implement the counter, and the
+second gives the ability to hide, which we use to discard the counter~\cite{HeunenKaarsgaard22Effects,HuotStaton18}. We show that using the returning measurement outcome as classical feedback and discarding an exact
+count give the same \code{while} loop. This loop terminates with probability one
+(Section~\ref{sec:effects}).
 \item \textbf{Forgetting can be certified.} With $m$ returning basis values and a nonempty input,
   we check whether the first $m+1$ exit maps are scalar multiples of one nonzero exit.
   The measured and coherent loops are then interchangeable in every channel context (Section~\ref{sec:agreement}).
-\item \textbf{The coherent loop can be probed without a count register.}
-  Comparing two nearby return phases with one probe qubit estimates how much weight circulates
-  in the loop, and averaging that weight over all phases gives the measured loop's mean number of returns
-  (Section~\ref{sec:phase}).
+\item \textbf{The coherent loop can be probed without a count register.} Only one probe qubit is enough for us to estimate how much weight circulates in the loop. We can do
+this by comparing two nearby return phases and then dividing the difference of the probe's two
+outcome frequencies by the gap between the phases. If we average that weight over all phases, we get
+the measured loop's mean number of returns (Section~\ref{sec:phase}).
 \end{itemize}
 
 \section{Finite programs in \textsc{iso}}\label{sec:iso}
-An iso $\omega:a\leftrightarrow b$ is a reversible program between finite types.
-In $\Pi$, $0$ has no values, $1$ has just $*$, $a+b$ holds a tagged value, and
-$a\otimes b$ holds a pair~\cite[\S~3.1]{HeunenKaarsgaard22Effects}. Each basis value
-$s\in\mathcal B(a)$ gives a vector $\ket s$. In $1+1$ only the tags distinguish the two copies of $*$.
+An iso $\omega:a\leftrightarrow b$ is a reversible program between finite types. The types are those
+of $\Pi$, where $0$ has no values, $1$ has just the value $*$, a value of $a+b$ is a tagged value,
+and a value of $a\otimes b$ is a pair~\cite[\S~3.1]{HeunenKaarsgaard22Effects}. For each basis value
+$s\in\mathcal B(a)$ we get a vector $\ket s$. Note that in $1+1$ the two copies of $*$ are told
+apart only by their tags.
 
 \subsection{Syntax}
 
-A clause $v\leftrightarrow e$ binds the variables of $v$ in $e$. For instance, $\mathrm{left}\,x$ matches $\mathrm{left}\,s$
-and binds $x$ to $s$.
+A clause $v\leftrightarrow e$ binds the variables of $v$ in $e$. For example, $\mathrm{left}\,x$
+matches $\mathrm{left}\,s$ and binds $x$ to $s$.
 
-Each variable occurs only once in a pattern. On the right of a clause, brackets group a finite superposition. We build isos from clause tables and earlier definitions: $\oplus$ chooses a program by its input tag, $\otimes$ acts on both parts of a pair, and dagger reverses the iso. To run two isos in sequence on a closed term $t$, we write \code{f; g on t}, which passes the output of \code{f} to \code{g}.
+A variable can occur only once in a pattern. On the right of a clause we use brackets to group a
+finite superposition. Isos are built from clause tables and from earlier definitions. We have
+$\oplus$, which chooses a program by the tag of its input, $\otimes$, which acts on both parts of a
+pair, and the dagger, which reverses the iso. If we want to run two isos in sequence on a closed
+term $t$ we write \code{f; g on t}, and this passes the output of \code{f} to \code{g}.
 
 \par\smallskip\noindent\begin{minipage}[c]{.53\linewidth}\centering
 $\displaystyle \begin{aligned}
@@ -671,17 +680,17 @@ A clause pattern $v$ can test a tag. In a local call $q$ assembles the argument 
 \end{minipage}\par\smallskip
 
 
-An ordinary definition pairs a signature
-\code{f :: a <-> b} with a body \code{f = omega}.
-The declaration $\kw{round}\ f:a+c=\mathcal T$ gives $f$ type
-$(a+c)\leftrightarrow(a+c)$, with the same external type $a$ on both sides.
-The outer tag is the guard that selects the port: \kw{exit} ($\mathrm{left}$) carries an external
-value of $a$, and \kw{back} ($\mathrm{right}$) a return of $c$. We write \kw{Unit}
-for $1$ and \code{unit} for $*$. At \kw{Qubit}, or $1+1$, \code{0} and \code{1}
-stand for $\mathrm{left}\,*$ and $\mathrm{right}\,*$. Thus \code{exit 0} expands
-to $\mathrm{left}\,(\mathrm{left}\,*)$, with one tag for the port and one for its payload.
+An ordinary reversible function in \textsc{iso} has a signature \code{f :: a <-> b} and a body \code{f = omega}. For loop
+bodies we also have the declaration $\kw{round}\ f:a+c=\mathcal T$, which gives $f$ the type
+$(a+c)\leftrightarrow(a+c)$, so the external type $a$ is the same on both sides. The outer tag acts
+as the guard and it selects the port. The tag \kw{exit} ($\mathrm{left}$) carries an external value
+of $a$, and \kw{back} ($\mathrm{right}$) carries a return of $c$. We write \kw{Unit} for $1$ and
+\code{unit} for $*$. At \kw{Qubit}, which is $1+1$, we write \code{0} and \code{1} for
+$\mathrm{left}\,*$ and $\mathrm{right}\,*$. So \code{exit 0} expands to
+$\mathrm{left}\,(\mathrm{left}\,*)$, where one tag is for the port and the other is for its payload.
 
-For our first round both ports carry \kw{Unit}. One call rotates the guard through $\theta=\arccos(3/5)$ in the ordered basis \code{exit unit}, \code{back unit}.
+In our first round both ports carry \kw{Unit}. One call rotates the guard by $\theta=\arccos(3/5)$
+in the ordered basis \code{exit unit}, \code{back unit}.
 \par\smallskip\noindent\begin{minipage}{.67\linewidth}
 \begin{lstlisting}[xleftmargin=0pt]
 round guardRound : Unit + Unit = {
@@ -713,11 +722,12 @@ round guardRound : Unit + Unit = {
 \end{tikzpicture}
 \end{minipage}\par\smallskip
 
-On \code{exit unit} the dots scale the two outputs, giving $(3/5)\ket{\mathsf{exit}\,*}+(4/5)\ket{\mathsf{back}\,*}$.
-This is the first column of $R_\theta$, and \code{back unit} supplies the second. The loop will connect the return ports.
+On \code{exit unit} the dots scale the two outputs and we get
+$(3/5)\ket{\mathsf{exit}\,*}+(4/5)\ket{\mathsf{back}\,*}$, which is the first column of $R_\theta$.
+The second column comes from \code{back unit}. Later the loop will connect the return ports.
 
-Unfolding the names in an iso and replacing each checked table by its matrix atom gives a
-\emph{matrix combinator}. For \code{guardRound} the atom is $[R_\theta]$.
+If we unfold the names in an iso and replace each checked table by its matrix atom, we get what we
+call a \emph{matrix combinator}. For \code{guardRound} the atom is $[R_\theta]$.
 \[
   \kappa ::= [M] \mid \kappa;\kappa \mid \kappa\oplus\kappa
               \mid \kappa\otimes\kappa \mid \kappa^\dagger .
@@ -747,23 +757,24 @@ On basis input $s$, the clause gives column $s$ of the table's matrix $M$.
 Its row $t$ is the amplitude for output $t$. The marked entry takes \kw{back} to \kw{exit}.
 \end{minipage}\hspace{1.2em}\begin{minipage}[c]{\wd\entryview}\usebox{\entryview}\end{minipage}\par\smallskip
 
-For \code{guardRound} both squared column norms are one. In the inner product the exit row
-contributes $-12/25$ and the back row $12/25$ (Appendix Figure~\ref{fig:column-test}, in the supplementary material). In general
-we check that $M$ is square and $M^\dagger M=I$, where dagger takes the conjugate
-transpose. This tests every squared norm on the diagonal and every pair of different
-columns off it.
+For \code{guardRound} both columns have squared norm one. In their inner product the exit row gives
+$-12/25$ and the back row gives $12/25$, so the two cancel (Appendix Figure~\ref{fig:column-test}).
+In general we check that $M$ is square and $M^\dagger M=I$, where the dagger is the conjugate
+transpose. The diagonal of this product tests every squared norm, and the off-diagonal entries test
+every pair of different columns.
 
-The judgment $\Sigma;\Delta\vdash e:b$ gives $e$ output type $b$
-in the earlier iso definitions $\Sigma$ and the context of value
-variables $\Delta$. In a pair pattern $\langle v_1,v_2\rangle$, linear use splits
-$\Delta$ between the components. A superposition offers alternatives,
-so each alternative uses the same variables once. A local call splits variables between argument and continuation, where its result pattern binds fresh variables.
+The judgment $\Sigma;\Delta\vdash e:b$ says that $e$ has output type $b$, given the earlier iso
+definitions $\Sigma$ and the context $\Delta$ of value variables. Variables are used linearly, so in
+a pair pattern $\langle v_1,v_2\rangle$ the context $\Delta$ is split between the two components, whereas a superposition offers alternatives, and each
+alternative uses the same variables only once. A local call splits the variables between its argument and its continuation, and the result
+pattern of the call binds fresh variables for the continuation.
 
 The judgment $\Sigma\vdash\omega:a\leftrightarrow b$ checks tables and matrix atoms by the
 same column test, which is decidable over fields such as $\mathbb Q(i,\sqrt2)$. For a
 composite we check that the interfaces match. Checking a table evaluates its clauses, but
 a named call uses a shorter declaration prefix and an inline call a smaller subprogram.
-Checking and evaluation therefore terminate by induction in lexicographic order (Appendix~\ref{app:rules})~\cite[\S\S~2,
+Induction on lexicographic order ensures that checking and evaluation terminate
+(Appendix~\ref{app:rules})~\cite[\S\S~2,
 5]{SabryValironVizzotto18}~\cite[Ch.~3]{Lemonnier24}.
 
 \subsection{Dynamics}
@@ -802,14 +813,18 @@ $\displaystyle \begin{aligned} R_\theta\binom uv
 The column check makes this map unitary (Appendix~\ref{app:rules}).
 
 \section{The coherent loop as a sum of exits}\label{sec:trace}
-In sequence, both outputs of \code{guardRound} enter the next call. When we close the return wire, only the lower one goes around. The upper output sends $3/5$ to the caller, where later exits add to it.
+If we put two calls in sequence, both outputs of \code{guardRound} enter the next call. If, however, we close the return wire instead, only the lower output goes
+around. Then the upper output sends $3/5$ to
+the caller, and the later exits are added to it there.
 
 \subsection{From a round to its exits}
 
-Follow the $4/5$ on the lower wire in Figure~\ref{fig:scalar-loop}.
-The second call sends $(4/5)(-4/5)=-16/25$ to the upper port and
-$(4/5)(3/5)=12/25$ back for a third call. A classical reversible body follows one path on each basis input.
-Here several exits reach the same port. We number the trips to work out what each contributes, but the program puts no trip number on the output. With nothing there to distinguish the exits, only their sum reaches the caller.
+If we follow the $4/5$ on the lower wire in Figure~\ref{fig:scalar-loop}, the second call sends
+$(4/5)(-4/5)=-16/25$ to the upper port and sends $(4/5)(3/5)=12/25$ back for a third call. A
+classical reversible body would follow just one path on each basis input, but here several exits
+reach the same port. We number the trips only to work out what each of them contributes, and the
+program itself puts no trip number on the output. So there is nothing at the output that
+distinguishes the exits, and what reaches the caller is only their sum.
 \paragraph{Syntax and statics.}
 Elaboration turns \code{trace guardRound} into $\mathsf{trace}_1[R_\theta]$. Both rules
 close the same wire, one on source clauses and one on their matrix:
@@ -862,11 +877,11 @@ In Figure~\ref{view:coherent-term} the gates are maps in $\mathsf{Unitary}$, the
 \begin{figure}[!htbp]\centering
 \noindent\begin{minipage}[c]{.48\linewidth}\centering
 {\small (a) Circuit}\quad$\Tr^P(F_g;\widehat U_g;F_g^{-1})$\par
-\includegraphics[width=.98\linewidth]{figures/40-pi-trace.pdf}
+\includegraphics[width=.98\linewidth,alt={Circuit view of the coherent loop. The middle gate acts on guard and payload. Its exit reaches the caller and its return feeds the next call.}]{figures/40-pi-trace.pdf}
 \end{minipage}\hfill
 \begin{minipage}[c]{.48\linewidth}\centering
 {\small (b) Sheets}\par
-\includegraphics[height=29mm]{figures/coherent-term-sheet.pdf}
+\includegraphics[height=29mm,alt={Sheet view of the same coherent loop.}]{figures/coherent-term-sheet.pdf}
 \end{minipage}\par
 \caption{For a common payload $P$, read the circuit rightward and the sheets upward. Separate sheets carry alternatives
 ($\oplus$), and wires on one sheet carry pairs ($\otimes$)~\cite[Defs.~16, 18--20, 22]{ComfortDelpeuchHedges20Sheets}.
@@ -889,37 +904,45 @@ input tag and the rows by output tag. On external input $u$ and return $y$,
 \end{equation}
 For \code{guardRound} these columns are $(3/5,4/5)$ and $(-4/5,3/5)$. In $\mathbf{FdHilb}$, which has the same spaces and all linear maps, the four blocks have types $A:X\to X'$, $B:Y\to X'$, $C:X\to Y$ and $D:Y\to Y$. Both sides have $m=\dim Y$ return values, leaving $n=\dim X=\dim X'$ external ones.
 
-The first call sends $Au$ outside and $Cu$ back. The next takes $(0,Cu)$ to $(BCu,DCu)$. After $k+1$ returns, amplitude has entered through $C$, passed through $D$ another $k$ times and left through $B$. Writing $x_k:X\to X'$ for the exit after $k$ returns gives
+The first call sends $Au$ outside and sends $Cu$ back. The next call then takes $(0,Cu)$ to
+$(BCu,DCu)$. In general the amplitude that leaves after $k+1$ returns has entered through $C$,
+passed through $D$ another $k$ times and then left through $B$. If we write $x_k:X\to X'$ for the
+exit after $k$ returns, we get
 \begin{equation}\label{eq:exits}
  x_0=A,\qquad x_{k+1}=BD^kC.
 \end{equation}
-After $k+1$ calls, $x_0u,\ldots,x_ku$ have reached the external output and
-$D^kCu$ remains on the wire. Adding all the exits gives the execution formula
+So after $k+1$ calls the exits $x_0u,\ldots,x_ku$ have reached the external output, and $D^kCu$ is
+what remains on the wire. If we add all the exits we get the execution formula
 $\sem{\mathsf{trace}_c\,\beta}=L=\sum_{k\ge0}x_k$~\cite{Girard95GoI,AbramskyHaghverdiScott02GoI}.
-In the ring, $x_0$ gives the direct path and $x_k$ the light that made $k$ trips.
+In the ring, $x_0$ is the direct path and $x_k$ is the light that made $k$ trips.
 
 
-The only returns that can circulate forever without emitting are in $Y_0=\bigcap_{j\ge0}\ker BD^j$. A unitary body carries $0\oplus Y_0$ onto itself, since every state there returns with its full norm. An external input $(u,0)$ lies in the orthogonal complement, so its returns stay in $Y_1=Y_0^\perp$, where the powers of $D$ decay geometrically (Appendix~\ref{app:total}). This is why all the incoming probability eventually exits.
+Is it possible for some amplitude to circulate forever? The only returns that can do this are the
+ones in $Y_0=\bigcap_{j\ge0}\ker BD^j$. Since every state there returns with its full norm, a
+unitary body carries $0\oplus Y_0$ onto itself. An external input $(u,0)$, on the other hand, lies
+in the orthogonal complement, and so its returns stay in $Y_1=Y_0^\perp$, where the powers of $D$
+decay geometrically (Appendix~\ref{app:total}). This is the reason why all the incoming probability
+eventually exits.
 
 \subsection{Computing the sum without a last round}
 
-On input \code{unit}, \code{guardRound} sends $4/5$ back on its first call
-and $3/5$ of what it receives on each later call (Figure~\ref{fig:scalar-loop}).
-If $y$ is the sum of the returns, the terms after the first sum to $(3/5)y$.
+On input \code{unit}, \code{guardRound} sends $4/5$ back on its first call, and on each later call
+it sends back $3/5$ of what it receives (Figure~\ref{fig:scalar-loop}). If $y$ is the sum of the
+returns, then the later terms add up to $(3/5)y$.
 \[
  y=\frac45+
    \underbrace{\frac{12}{25}+\frac{36}{125}+\frac{108}{625}+
                \frac{324}{3125}+\cdots}_{(3/5)y}
    =\frac45+\frac35y.
 \]
-This is the \emph{wire equation} for \code{guardRound}. In general, $Cu$ first
-enters the return wire and each later call applies $D$, so the sum satisfies
-$y=Cu+DCu+D^2Cu+\cdots=Cu+Dy$. The caller receives the immediate exit
-$Au$ together with $By$, as Figure~\ref{fig:28-sheets} illustrates.
+We call this the \emph{wire equation} for \code{guardRound}. In general, $Cu$ enters the return wire
+first and each later call applies $D$ to what is on the wire, so the sum satisfies
+$y=Cu+DCu+D^2Cu+\cdots=Cu+Dy$. What the caller receives is the immediate exit $Au$ together with
+$By$, as shown in Figure~\ref{fig:28-sheets}.
 
 \begin{figure}[!htbp]\centering
 \begin{minipage}[c]{.59\linewidth}\centering
-\includegraphics[width=\linewidth]{figures/28-sheets.pdf}
+\includegraphics[width=\linewidth,alt={The open body has separate external and return sheets. With external input amplitude one, the return amplitude solves y = 4/5 + (3/5)y, so both ends of the return sheet carry two. The external output is 3/5 minus (4/5) times two, or minus one.}]{figures/28-sheets.pdf}
 \end{minipage}\hfill
 \begin{minipage}[c]{.38\linewidth}\raggedright
 Both ends of the return sheet carry the same amplitude $y$.
@@ -950,13 +973,12 @@ the powers of $D|_{Y_1}$ decay geometrically. The exits sum absolutely to a unit
 satisfy $\sum_k x_k^\dagger x_k=I_X$. Every input $u$ admits a solution of $y=Cu+Dy$, and
 each solution gives $Lu=Au+By$.
 \end{theorem}
-The first call splits $\|u\|^2$ into $\|Au\|^2+\|Cu\|^2$. The next
-splits $\|Cu\|^2$ into $\|BCu\|^2+\|DCu\|^2$. Since the remaining
-weight tends to zero, the squared exit norms sum to $\|u\|^2$.
-Closing the wire gives $U(u,y)=(Lu,y)$, so canceling $\|y\|^2$ shows
-$\|Lu\|=\|u\|$. Equal external dimensions make $L$ unitary, as in
-Bartha's finite trace theorem~\cite[Thms.~4, 7--8]{Bartha14QuantumTuringAutomata}.
-Appendix~\ref{app:total} proves the decay bound.
+To see why, note that the first call splits $\|u\|^2$ into $\|Au\|^2+\|Cu\|^2$, and the next call
+splits $\|Cu\|^2$ into $\|BCu\|^2+\|DCu\|^2$. Since the weight that remains on the wire tends to
+zero, the squared exit norms add up to $\|u\|^2$. When we close the wire we have $U(u,y)=(Lu,y)$,
+and canceling $\|y\|^2$ on both sides shows that $\|Lu\|=\|u\|$. The external dimensions are equal,
+so $L$ is unitary, as in Bartha's finite trace theorem~\cite[Thms.~4,
+7--8]{Bartha14QuantumTuringAutomata}. The decay bound is proved in Appendix~\ref{app:total}.
 
 \par\noindent\begin{minipage}[c]{.46\linewidth}
 Let column $s$ of $F$ sum the returns of input $\ket s$. The wire equations read $(I_Y-D)F=C$, and column $s$ of $A+BF$ is the output.
@@ -1022,27 +1044,24 @@ $y_0$ gives $(3/5)u-(4/5)y_1=-u$.
    {$\|w\|^2=\textcolor{flipout}{\|Bw\|^2}+\textcolor{flipback}{\|w\|^2}$};
 \end{tikzpicture}
 \end{wrapfigure}
-For input $u$, the sum of the returns gives one solution $y$. If
-$y+w$ is another, the outputs differ by $Bw$. Subtracting the wire
-equations cancels the common first return $Cu$, leaving $Dw=w$.
-As the lower inset shows, one call returns the whole difference unchanged.
-Since $U$ preserves norm, nothing remains at the exit ($Bw=0$),
-so both solutions give the caller $Au+By$.
+For input $u$, the sum of the returns gives one solution $y$. Suppose $y+w$ is another solution, so
+that the outputs differ by $Bw$. If we subtract the two wire equations, the common first return $Cu$
+cancels and we are left with $Dw=w$. This means that one call returns the whole difference
+unchanged, as the lower inset shows. But $U$ preserves the norm, so nothing can remain at the exit
+($Bw=0$), and both solutions give the caller the same $Au+By$.
 
-So far our wire has fed amplitude from one call to the next. Czachor
-uses the same connection to model a wormhole, feeding one port's later
-output back to its earlier input~\cite[Eqs.~(6)--(7)]{Czachor19Ring}.
-The grandfather paradox imagines a traveler who goes back and prevents
-their own departure. Czachor models that encounter at the entrance, where the incoming wave meets the
-wave that has gone around the loop. For a lossless loop with $I_Y-D$
-invertible, adding the amplitudes of all trips gives a unitary map on the outside port. To a
-traveler who tries to enter, it is as if the universe had placed a
-mirror across the doorway: all the probability eventually comes back to the outside. A
-perfect absorber inside the wormhole cuts off the wave that made
-the entrance act like a mirror. If the entrance sends some of the incoming wave into the loop,
-the traveler now has a chance to step through. If they do, it is
-a one-way ticket: the absorber stops them before they can complete the trip~\cite[Thm.~1 and
-\S~IV]{Czachor19Ring}.
+So far we used the wire to feed amplitude from one call to the next. Czachor uses the same
+connection as a model of a wormhole, where the later output of one port is fed back to its earlier
+input~\cite[Eqs.~(6)--(7)]{Czachor19Ring}. Recall the grandfather paradox, in which a traveler goes
+back and prevents their own departure. In Czachor's model this encounter happens at the entrance,
+where the incoming wave meets the wave that has already gone around the loop. For a lossless loop
+with $I_Y-D$ invertible, if we add the amplitudes of all trips we get a unitary map on the outside
+port. So for a traveler who tries to enter, it is as if the universe had placed a mirror across the
+doorway, and all the probability eventually comes back to the outside. Now if there is a perfect absorber, by which we mean one that takes in everything that reaches it,
+inside the wormhole, it cuts off the wave that made the entrance act like a mirror.
+Then, if the entrance sends some of the incoming wave into the loop, the traveler has a chance to
+step through. But it is a one-way ticket, because the absorber stops them before they can complete
+the trip~\cite[Thm.~1 and \S~IV]{Czachor19Ring}.
 
 Czachor calls this reflection \emph{chronology protection} for a wormhole that already exists~\cite[\S~I]{Czachor19Ring}. Hawking and Visser ask the earlier question of what prevents one from forming~\cite{Hawking92Chronology,Visser93Chronology}.
 
@@ -1093,8 +1112,8 @@ $BF=(-4/5)\cdot2$, with $F=C/(1-D)$.
 \end{minipage}\par\smallskip
 
 In the first clause we replace \code{back unit} by $-2\,(\code{exit unit})$.
-Both terms now leave by the same port, so we can add their coefficients
-and drop the external tag.
+Now both terms leave by the same port, and so we can add their coefficients and drop the external
+tag.
 \[
  \code{exit unit}\;\leftrightarrow\;
  \tfrac35\,(\code{exit unit})+\tfrac45\bigl(-2\,(\code{exit unit})\bigr)
@@ -1162,13 +1181,14 @@ expression, and the collected coefficients. Closing back one then replaces it by
 its two summed exits, leaving amplitude minus one on each original input.}
 \end{figure}
 
-For a general body, we evaluate each basis input as in
-Section~\ref{sec:iso} and choose a return \kw{back} $q$.
-Write the evaluated clause as $\kw{back}\,q\mapsto d\,(\kw{back}\,q)+e$,
-where $d$ is the self-entry of $q$ in the current table and $e$ contains
-the other outputs. If $d\ne1$, we replace each occurrence of
-$\alpha\,(\kw{back}\,q)$ in the other clauses by $\alpha e/(1-d)$,
-collect equal patterns and delete the clause for $q$. If $|d|=1$, its row and column already have full norm: $e=0$ and no other clause feeds $q$. In particular when $d=1$ we can delete it without dividing, as in \code{extraPort}.
+For a general body the procedure is the same. We evaluate each basis input as in
+Section~\ref{sec:iso} and choose a return \kw{back} $q$. We write its evaluated clause as
+$\kw{back}\,q\mapsto d\,(\kw{back}\,q)+e$, where $d$ is the self-entry of $q$ in the current table
+and $e$ collects the other outputs. If $d\ne1$, then in the other clauses we replace each occurrence
+of $\alpha\,(\kw{back}\,q)$ by $\alpha e/(1-d)$, collect equal patterns, and delete the clause for
+$q$. If $|d|=1$, then the row and the column of $q$ already have full norm, which means that $e=0$
+and that no other clause feeds $q$. So in particular when $d=1$ we can delete the clause without
+dividing, as in \code{extraPort}.
 
 
 \begin{proposition}[Compiling away the loop]\label{prop:elim}
@@ -1176,33 +1196,35 @@ Let the evaluated clause table of a finite unitary body have coefficients in a s
 $\mathbb F\subseteq\C$ with decidable equality. Eliminating the $|\mathcal B(c)|$ return
 values in any order, one per step, gives a loop-free table over $\mathbb F$ denoting $L$.
 \end{proposition}
-To recover the original wire equations we put back the value we substituted,
-choosing any value when $d=1$. Each step traces out just $\C q$ with the other ports still open, so Theorem~\ref{thm:total} gives another unitary table (Appendix~\ref{app:elim}).
-Dropping the outer \kw{exit} tags gives a loop-free table. In \code{kickbackExact},
-for example, eliminating the returns gives $I\otimes\mathsf X$: the data bit flips
-even on inputs entangled with the ancilla (Appendix~\ref{app:kickback}).
+If we want to recover the original wire equations we put back the value that we substituted, and
+when $d=1$ we can choose any value. Each step traces out just $\C q$ while the other ports are still
+open, so by Theorem~\ref{thm:total} we again get a unitary table (Appendix~\ref{app:elim}). At the
+end we drop the outer \kw{exit} tags and get a loop-free table. For example, in \code{kickbackExact}
+eliminating the returns gives $I\otimes\mathsf X$, which means that the data bit flips even on
+inputs that are entangled with the ancilla (Appendix~\ref{app:kickback}).
 
-Solving the scalar wire equation when $d\ne1$ gives Mason's signal-flow reduction~\cite[\S\S~3.1--3.2]{Mason53Flow},
-also used for zero-delay feedback when $I-D$ is invertible~\cite[Thm.~12, Eq.~(12)]{GoughJames09Feedback}
-and for optical networks~\cite[App.~A, Eq.~(A1)]{Tezak12QHDL}.
-Each of the $m$ steps updates at most $(n+m)^2$ entries, for $O(m(n+m)^2)$ field operations. The test $d=1$ uses exact equality. A hardware gate set may still need an approximation because dividing by $1-d$ can leave its coefficient ring.
+When $d\ne1$, solving the scalar wire equation is Mason's signal-flow
+reduction~\cite[\S\S~3.1--3.2]{Mason53Flow}. The same reduction is used for zero-delay feedback when
+$I-D$ is invertible~\cite[Thm.~12, Eq.~(12)]{GoughJames09Feedback} and for optical
+networks~\cite[App.~A, Eq.~(A1)]{Tezak12QHDL}. Each of the $m$ steps updates at most $(n+m)^2$
+entries, so in total we need $O(m(n+m)^2)$ field operations. Note that the test $d=1$ uses exact
+equality. Also, a hardware gate set may still need an approximation, because dividing by $1-d$ can
+take us out of its coefficient ring.
 
 
-\textit{Bends and crossings.}
-The direct sum makes $\mathsf{Unitary}$ a traced monoidal
-category~\cite[Cor.~3.3.16]{AndresMartinez22Thesis}: its trace $L=\Tr^Y(U)$ closes the
-return wire in one step.
-To draw that same connection as two bends, we need a type for the wire that runs back, which
-$\Int(\mathsf{Unitary})$ supplies~\cite[\S~4]{JSV96}. Following the bent wire gives $y=Cu+Dy$, and reading
-the boxes of Appendix Figure~\ref{fig:43-backward-wire}(b) from left to right gives the same gate
-we just compiled (Appendix~\ref{app:diagrams}).
+\textit{Bends and crossings.} With the direct sum, $\mathsf{Unitary}$ is a traced monoidal
+category~\cite[Cor.~3.3.16]{AndresMartinez22Thesis}, and its trace $L=\Tr^Y(U)$ closes the return
+wire in one step. If we want to draw that same connection as two bends, we need a type for the wire
+that runs back, and this is what $\Int(\mathsf{Unitary})$ gives us~\cite[\S~4]{JSV96}. If we follow
+the bent wire we get $y=Cu+Dy$, and if we read the boxes of Appendix
+Figure~\ref{fig:43-backward-wire}(b) from left to right we get the same gate that we just compiled
+(Appendix~\ref{app:diagrams}).
 
 \subsection{Making the sign observable}
 
-Both the identity and \code{trace guardRound} return \code{unit} with certainty. To see
-the sign we need a second amplitude for comparison. In Figure~\ref{fig:bypass-intro},
-\code{bypassRound} sends $\ket0$ straight through and $\ket1$ through the rotation, whose
-return still carries \kw{Unit}.
+Both the identity and \code{trace guardRound} return \code{unit} with certainty. Having a second amplitude allows us to compare and see the sign. This is what \code{bypassRound} in
+Figure~\ref{fig:bypass-intro} gives us. It sends $\ket0$ straight through and it sends $\ket1$
+through the rotation, whose return still carries \kw{Unit}.
 
 \par\smallskip\noindent\begin{minipage}[c]{.66\linewidth}
 \begin{lstlisting}
@@ -1223,20 +1245,22 @@ U_{\rm bypass}=
  \end{array}\right)
 \)
 \end{minipage}\par
-With $t=3/5$ and $s=4/5$, both paths contribute to the immediate exit $x_0=\operatorname{diag}(1,t)$.
-Only the rotation returns, so $x_{k+1}=\operatorname{diag}(0,-s^2t^k)$ for $k\ge0$.
-Closing the wire fixes $\ket0$ and sends $\ket1$ to $-\ket1$.
+Let $t=3/5$ and $s=4/5$. Both paths contribute to the immediate exit, which is
+$x_0=\operatorname{diag}(1,t)$. Only the rotation returns, and so for $k\ge0$ we have
+$x_{k+1}=\operatorname{diag}(0,-s^2t^k)$. When we close the wire, $\ket0$ is fixed and $\ket1$ is
+sent to $-\ket1$.
 
-The Hadamard test~\cite[p.~1, Eqs.~(1)--(3)]{Childs13Hadamard} compares the two paths. In
-\code{H; trace bypassRound; H on 0}, the first $H$ prepares $(\ket0+\ket1)/\sqrt2$ and the
-loop changes the plus to a minus. Both states give equally likely bits until the second
-$H$ recombines them:
+We compare the two paths with the Hadamard test~\cite[p.~1, Eqs.~(1)--(3)]{Childs13Hadamard}. In
+\code{H; trace bypassRound; H on 0}, the first $H$ prepares $(\ket0+\ket1)/\sqrt2$ and then the loop
+changes the plus to a minus. If we measured at this point, both states would give equally likely
+bits, so we apply the second $H$ to recombine them:
 \[
  H\frac{\ket0-\ket1}{\sqrt2}
  =\tfrac12(\ket0+\ket1)-\tfrac12(\ket0-\ket1)
  =(\tfrac12-\tfrac12)\ket0+(\tfrac12+\tfrac12)\ket1=\ket1.
 \]
-A measurement now reads $1$ with certainty. With no sign change the Hadamards would give $0$.
+Now a measurement reads $1$ with certainty. If there were no sign change, the two Hadamards would
+give $0$.
 \begin{figure}[!htbp]\centering
 \begin{tikzpicture}[kme circuit,y=.80cm,>={Stealth[length=1.3mm,width=.9mm]},
 pass/.style={draw=flipout,line width=.8pt},
@@ -1283,28 +1307,27 @@ zero.}
 
 \section{The coherent loop in optics}\label{sec:light}
 
-Fairbanks and Selinger ask whether a device can take the trace of a unitary
-supplied as a black box~\cite[App.~B]{FairbanksSelinger25Traces}. Knowing the matrix,
-we can build the network and choose which ports to connect.
+Fairbanks and Selinger ask whether there can be a device that takes the trace of a unitary when the
+unitary is supplied as a black box~\cite[App.~B]{FairbanksSelinger25Traces}. Our setting is easier,
+because we know the matrix, and so we can build the network ourselves and choose which ports to
+connect.
 
 \begin{proposition}[Optical feedback]\label{prop:optical}
-Realize a finite unitary body $U:X\oplus Y\to X'\oplus Y$ at the working frequency
-as a lossless optical network, one mode per basis value~\cite{ReckEtAl94Multiport}.
-Connect each returning output to its matching input by a lossless delay of a whole number
-of wave periods. On steady input $u$ at that frequency the output is $Lu$.
+Suppose we realize a finite unitary body $U:X\oplus Y\to X'\oplus Y$ at the working frequency as a
+lossless optical network with one mode per basis value~\cite{ReckEtAl94Multiport}, and we connect
+each returning output to its matching input by a lossless delay of a whole number of wave periods.
+Then on a steady input $u$ at that frequency the output is $Lu$.
 \end{proposition}
 
 \begin{proof}
-At the working frequency each delay line returns its field unchanged.
-The steady amplitudes $y$ on the returning inputs and $v$ on the
-external outputs therefore satisfy $y=Cu+Dy$ and $v=Au+By$, the wire
-equations of Section~\ref{sec:trace}. By Theorem~\ref{thm:total},
-every solution gives $v=Lu$.
+At the working frequency each delay line returns its field unchanged. So if $y$ are the steady
+amplitudes on the returning inputs and $v$ are those on the external outputs, we have $y=Cu+Dy$ and
+$v=Au+By$, which are the wire equations of Section~\ref{sec:trace}. By Theorem~\ref{thm:total},
+every solution of them gives $v=Lu$.
 \end{proof}
 
-For $q$ qubits this construction uses $2^q$ optical modes, one path for each basis state
-of a single excitation. If the return ports are already accessible, we need only add the
-delays.
+For $q$ qubits this construction needs $2^q$ optical modes, because a single excitation has one path
+for each basis state. If the return ports are already accessible, we only need to add the delays.
 
 \begin{figure}[!htbp]\centering
 \begin{tikzpicture}[x=1cm,y=1cm,
@@ -1387,7 +1410,7 @@ curve marks our $t=3/5$.}\label{fig:ring-model}
   \draw[flipback,dashed,line width=.8pt] plot[domain=0:1,samples=80]
     (\x,{-1+(1+cos(60*\x))*cos(60*\x)^32});
   \draw[ink,line width=.95pt] (0,-1)--(1,-1);
-  \node[above,text=ink,fill=white,inner sep=.5pt] at (.66,-1) {steady};
+  \node[above=1pt,text=ink,fill=white,inner sep=.5pt] at (.66,-1) {steady};
   \fill[flipback] ({acos(.6)/60},-.424) circle (1.45pt);
   \fill[ink] (0,1) circle (1.6pt);
   \draw[ink,fill=white] (0,-1) circle (1.6pt);
@@ -1406,28 +1429,29 @@ difference is one. In the plot the curves for two and thirty-two trips both
 start at plus one. The steady field equals minus one at positive angles in the plotted interval.}
 \end{figure}
 
-The splitters in Figure~\ref{fig:ring-model} form a Mach--Zehnder interferometer, and with their path phases they act like the Hadamards
-in Figure~\ref{fig:bypass-intro}. When the ring reverses the sign, the two paths cancel at
-the sum port and all the light leaves by the difference port.
-At a frequency where a trip takes a whole number of cycles plus half a cycle (round-trip phase $z=-1$), the ring preserves the sign and the light leaves by the sum port.
+The splitters in Figure~\ref{fig:ring-model} form a Mach--Zehnder interferometer, and together with
+their path phases they act like the Hadamards in Figure~\ref{fig:bypass-intro}. When the ring
+reverses the sign, the two paths cancel at the sum port, so all the light leaves by the difference
+port. If we instead use a frequency at which a trip takes a whole number of cycles plus half a cycle
+(round-trip phase $z=-1$), then the ring preserves the sign and the light leaves by the sum port.
 Wang et al. used a ring on the shorter path to send alternate frequencies in a regularly spaced sequence
 mostly to opposite outputs~\cite[Figs.~1 and~6]{Wang25Interleaver}.
 
 Fairbanks and Selinger point out a difficulty for a device that takes the trace of a unitary.
 The rotation varies continuously with its angle, yet its trace is $+1$ at $\theta=0$
 and $-1$ for $0<\theta<2\pi$~\cite[App.~B, Remark~B.1]{FairbanksSelinger25Traces}.
-A fixed number of black-box calls gives a continuous response and cannot reproduce this
-jump (Appendix~\ref{app:total}). In the ring, the trace gives the amplitude we approach as
-light from more and
-more trips reaches the output. To follow that buildup, suppose we send a steady unit input into an empty ring. We choose the
-frequency so that one trip takes a whole number of wave cycles. At the coupler,
-a copy delayed by two trips then lines up crest for crest with one delayed by a single trip. This is resonance. The direct field $t=\cos\theta$
+If we have a fixed number of black-box calls, the response is continuous, and it cannot reproduce
+this jump (Appendix~\ref{app:total}). In the ring, the trace is the amplitude that we approach as the light
+from more and more trips reaches the output. To follow how it builds up, suppose we send a steady
+unit input into an empty ring, and we choose the frequency so that one trip takes a whole number of
+wave cycles. Then at the coupler a copy that is delayed by two trips lines up crest for crest with a
+copy delayed by a single trip, which is called resonance. The direct field $t=\cos\theta$
 arrives first. After $n\ge1$ trips the returning light brings the output to
 $t-(1-t^2)(1+t+\cdots+t^{n-1})=-1+(1+t)t^n$.
 
-At $\theta=0$ no light crosses the gap. For any fixed number of trips, the output
-approaches $+1$ as the angle approaches zero (Figure~\ref{fig:ring-model}). If we hold a
-small positive angle fixed and wait, $t^n$ decays to zero and the output approaches $-1$.
+At $\theta=0$ no light crosses the gap. If we fix the number of trips and let the angle go to zero,
+the output approaches $+1$ (Figure~\ref{fig:ring-model}). If we instead fix a small positive angle
+and wait, then $t^n$ decays to zero and the output approaches $-1$.
 
 At resonance the returning amplitude has magnitude $|s|/(1-t)$ for $s\ne0$, so the
 circulating weight $\cot^2(\theta/2)$ grows without bound near $\theta=0$. With a
@@ -1436,8 +1460,9 @@ angular frequency at a rate equal to this weight times one round-trip time
 (Section~\ref{sec:phase}). This is the Wigner--Smith
 delay~\cite{Wigner55Phase,Smith60LifetimeMatrix,HeebnerBoyd99Ring}.
 
-A flash shorter than one trip behaves differently: the arrival time of each pulse records the count~\cite[Eqs.~(30)--(33)]{RaymerMcKinstrie13Cavity}.
-In the program we can choose how much of that record to keep.
+A flash that is shorter than one trip behaves differently, because then the arrival time of each
+pulse records the count~\cite[Eqs.~(30)--(33)]{RaymerMcKinstrie13Cavity}. In a program we choose how
+much of that record to keep.
 
 \section{Counting and measured loops from allocation and hiding}\label{sec:effects}
 \newsavebox{\parityview}
@@ -1587,9 +1612,9 @@ In $\mathsf{while}_c\,\beta:a\rightsquigarrow b$ we copy just the tag, so hiding
 
 \subsection{Keep a count}
 In \code{count 2 guardRound on unit}, the $2$ tells us to keep the count
-modulo two. The first call sends $3/5$ to the exit with the bit still at $0$.
-The other $4/5$ goes around with the bit flipped to $1$. After two returns
-the bit is $0$ again, so the first and third exits carry the same bit and payload.
+modulo two. The first call sends $3/5$ to the exit while the bit is still at $0$, and the other $4/5$ goes
+around with the bit flipped to $1$. After two returns the bit is back at $0$, which means that the
+first and the third exits carry the same bit and the same payload.
 \par\smallskip\noindent\makebox[\linewidth][c]{\begin{tikzpicture}[kme circuit,x=1mm,y=1mm,>={Stealth[length=1.35mm,width=.95mm]}]
   \node[anchor=east,text=equalcount] (input) at (-8,2) {$\ket0$, \kw{exit}$\,*$};
   \foreach \x/\gate/\amp/\bit in {7/a/{3/5}/0,45/b/{-16/25}/1,83/c/{-48/125}/0}{
@@ -1624,10 +1649,11 @@ $\displaystyle
  \underbrace{\frac{-16/25}{1-(3/5)^2}}_{\text{odd returns}}=-1.$
 \end{minipage}\par\smallskip
 
-In \code{bypassRound} the loop path therefore leaves with $-\ket1$ in the counter and the bypass with $\ket0$.
-On input $\ket+$ the joint output is $(\ket0_c\otimes\ket0-\ket1_c\otimes\ket1)/\sqrt2$,
-with the counter first. Hiding it leaves the data in $I/2$, which the second
-Hadamard preserves, so the caller reads $1$ half the time.
+So in \code{bypassRound} the loop path leaves with $-\ket1$ in the counter and the bypass leaves
+with $\ket0$. On input $\ket+$ the joint output is
+$(\ket0_c\otimes\ket0-\ket1_c\otimes\ket1)/\sqrt2$, where we write the counter first. If we hide the
+counter, the data is left in $I/2$. The second Hadamard preserves this state, and so the caller
+reads $1$ half the time.
 
 \par\smallskip\noindent\begin{minipage}[c]{.445\linewidth}
 \setlength{\parindent}{1em}\indent With $K$ values, the bit flip becomes
@@ -1636,10 +1662,11 @@ The counter passes beside the body. After $F_{K,g}^{-1}$ restores the ports,
 the return carries both counter and payload. Only the counter passes through $S_K$.
 \end{minipage}\hfill
 \begin{minipage}[c]{.535\linewidth}\centering
-\includegraphics[width=\linewidth]{figures/49-count-term.pdf}
+\includegraphics[width=\linewidth,alt={Circuit of the counting loop. The counter passes beside the body, and only the counter passes through the successor on each return.}]{figures/49-count-term.pdf}
 \end{minipage}\par\smallskip
 
-Allocating zero and closing the enlarged body $\beta_K$ gives exit $x_ku$ the label $k\bmod K$ (Figure~\ref{fig:76-finite-counter-sheet}):
+When we allocate zero and close the enlarged body $\beta_K$, the exit $x_ku$ gets the label $k\bmod
+K$ (Figure~\ref{fig:76-finite-counter-sheet}):
 \begin{equation}\label{eq:count}
  \mathsf{count}_K\,\beta=\mathsf{alloc}_0\,;\,
  \mathsf{arr}(\mathsf{trace}_{[K]\otimes c}\,\beta_K),
@@ -1651,8 +1678,8 @@ Allocating zero and closing the enlarged body $\beta_K$ gives exit $x_ku$ the la
 \emph{The counting loop} &
 \makebox[.72\linewidth]{\makebox[.39\linewidth]{\emph{Three calls, $K>3$}}\hfill
                          \makebox[.29\linewidth]{\emph{Coherent feedback}}}\\[2pt]
-\includegraphics[width=.245\linewidth]{figures/76-finite-counter-sheet.pdf} &
-\includegraphics[width=.72\linewidth]{figures/28b-sheets-unrolled.pdf}
+\includegraphics[width=.245\linewidth,alt={The counting loop drawn closed. The successor acts only on the return.}]{figures/76-finite-counter-sheet.pdf} &
+\includegraphics[width=.72\linewidth,alt={The same counting loop unrolled over three calls, beside the coherent loop. The three exits carry zero, one and two.}]{figures/28b-sheets-unrolled.pdf}
 \end{tabular}
 \caption{Read upwards. Each trip around the folded sheet passes through $S_K$, advancing the counter.
 After three calls, $\ket3\otimes D^2Cu$ continues around the loop.
@@ -1662,14 +1689,27 @@ Without the counter, all exit amplitudes add at one output.}
 The successor acts only on the return. The three exits carry zero, one and two.}
 \end{figure}
 
-Discarding a written count does not erase it. The adjoint of the enlarged unitary in~\eqref{eq:count} restores $\ket0\otimes u$, after which a caller who knows the body can apply $L$. A Fourier measurement uses only the counter: the uniform outcome overlaps every label by $1/\sqrt K$, leaving $Lu/\sqrt K$ with probability $1/K$. Hiding the counter instead preserves interference within each residue. For \code{bypassRound} its probability tends to $1/5$ but differs from \code{while} at every finite $K$ (Appendix~\ref{app:readings}).
+Note that discarding a count that was written does not erase it. To erase it we can apply the
+adjoint of the enlarged unitary in~\eqref{eq:count}, which restores $\ket0\otimes u$, and after that
+a caller who knows the body can apply $L$. Another way is a Fourier measurement, which uses only the
+counter. Its uniform outcome overlaps every label by $1/\sqrt K$, so it leaves $Lu/\sqrt K$ with
+probability $1/K$. If we hide the counter instead, we preserve the interference within each residue.
+For \code{bypassRound} its probability tends to $1/5$, but it differs from \code{while} at every
+finite $K$ (Appendix~\ref{app:readings}).
 
-Allocating zero followed by a unitary makes $R_K$ an isometry. The exact record $Ru=\sum_k\ket k\otimes x_ku$ in $\ell^2(\N)\otimes X'$ also preserves the norm, since $\sum_k\|x_ku\|^2=\|u\|^2$. It lies outside the finite language, but the labels agree until the counter wraps. The remaining exits decay geometrically, so embedding the first $K$ labels gives operator-norm convergence $R_K\to R$ (Appendix~\ref{app:readings}). Unlike a count supplied as an input (Section~\ref{sec:control}), our counter records when amplitude leaves, even when a single input gives exits at infinitely many counts.
+Since $R_K$ allocates zero and then applies a unitary, it is an isometry. The exact record, which is
+$Ru=\sum_k\ket k\otimes x_ku$ in $\ell^2(\N)\otimes X'$, preserves the norm too, because
+$\sum_k\|x_ku\|^2=\|u\|^2$. This exact record is outside our finite language, but its labels agree
+with those of $R_K$ until the counter wraps. The exits that remain decay geometrically, so if we
+embed the first $K$ labels we get convergence $R_K\to R$ in the operator norm
+(Appendix~\ref{app:readings}). Compare this with a count that is supplied as an input
+(Section~\ref{sec:control}). Our counter records when the amplitude leaves, and it does so even when
+a single input gives exits at infinitely many counts.
 
 \subsection{Measure the returning tag}
-The caller now runs \code{H; while bypassRound; H; measure on 0}. The parity bit gave the
-first and third exits the same label. Measuring the tag on every call distinguishes them
-because one has already left when the other returns.
+Now the caller runs \code{H; while bypassRound; H; measure on 0}. Recall that the parity bit gave
+the first and the third exits the same label. If we measure the tag on every call, we can distinguish them, since one of them has already left
+when the other returns.
 Each path starts with amplitude $1/\sqrt2$, and we follow each tag of the first
 call to the caller's bit.
 \par\smallskip\noindent\makebox[\linewidth][c]{\begin{tikzpicture}[kme circuit,>={Stealth[length=1.35mm,width=.95mm]}]
@@ -1708,14 +1748,14 @@ $1/25+4/25=1/5$.
 
 In the ring, a pulse shorter than one trip leaves as a train of pulses, one for each exit~\cite[Eqs.~(30)--(33)]{RaymerMcKinstrie13Cavity}.
 We time the bypass to meet the direct pulse
-(Figure~\ref{fig:22-pulses}). Each later pulse reaches the splitter alone and splits equally,
-giving $1/5$ overall.
-This reminds us of Bergson's first book, where he observes that we can
-hear a bell's rhythm, yet to count its strokes we must keep them
-distinct~\cite[pp.~86--87]{Bergson10TimeAndFreeWill}. The separate pulses do precisely this: their time bins are orthogonal, so a detector that ignores arrival time adds their probabilities.
+(Figure~\ref{fig:22-pulses}). Each later pulse reaches the splitter alone, so it splits equally, and overall we get $1/5$. This
+reminds us of Bergson's first book, where he observes that we can hear the rhythm of a bell, but if
+we want to count its strokes we have to keep them
+distinct~\cite[pp.~86--87]{Bergson10TimeAndFreeWill}. The separate pulses do just that. Their time
+bins are orthogonal, and so a detector that ignores the arrival time adds their probabilities.
 
 \begin{figure}[!htbp]\centering
-\includegraphics[width=.95\linewidth]{figures/22-pulses.pdf}
+\includegraphics[width=.95\linewidth,alt={A pulse splits at the gap. The direct pulse reaches the marked port first, followed at equal intervals by the returns. With steady light the direct crest and the returning troughs add to a trough of unit depth.}]{figures/22-pulses.pdf}
 \caption{Successive exits of a short pulse arrive one trip apart. For steady light at $z=1$, the dots mark the amplitude of each wave at the same instant. They add to give the sign change in Figure~\ref{fig:ring-model}.}\label{fig:22-pulses}
 
 \Description{A pulse splits at the gap. The direct pulse reaches the marked port
@@ -1730,7 +1770,7 @@ carry \kw{exit}, so the copy leaves them free to interfere. A compiled \code{tra
 
 \begin{figure}[!htbp]\centering
 \begin{minipage}[c]{.40\linewidth}\centering
-\includegraphics[width=\linewidth]{figures/55-while.pdf}
+\includegraphics[width=\linewidth,alt={The guard copy ends at a discard.}]{figures/55-while.pdf}
 \par\smallskip
 $T:b+c\rightarrowtail(b+c)\otimes\kw{Qubit}$\\[2pt]
 $\begin{aligned}
@@ -1739,7 +1779,7 @@ $\begin{aligned}
 \end{aligned}$
 \end{minipage}\hfill
 \begin{minipage}[c]{.60\linewidth}\centering
-\includegraphics[width=\linewidth]{figures/77-measured-sheet.pdf}
+\includegraphics[width=\linewidth,alt={A pair of sheets shows the measured call and feedback of its return block.}]{figures/77-measured-sheet.pdf}
 \end{minipage}
 \caption{One call is $\mathsf{hide}(\mathsf{arr}\,\beta;T)$. With a common payload, $F_g$
 exposes the guard. Copying that qubit implements $T$ in these coordinates, and discarding the copy dephases the two tags before $F_g^{-1}$ restores the ports.
@@ -1808,9 +1848,10 @@ and with probability $1/5$ when we measure on every round.
 
 \section{Agreement of the measured and coherent loops}\label{sec:agreement}
 With the bypass, learning that the qubit returned even once tells us
-which path it took. In \code{guardRound} every exit carries \code{unit},
-whatever the count. A compiler can choose either loop if both give the caller the same data on every input.
-To see when this works, keep the exact count for a moment.
+which path it took. In \code{guardRound}, on the other hand, whatever the count may be, every exit still carries
+\code{unit}. A
+compiler can choose either loop if both of them give the caller the same data on every input. To see
+when this is the case, let us keep the exact count for a moment.
 
 \par\smallskip\noindent\begin{minipage}[c]{.44\linewidth}
 \setlength{\parindent}{1em}\indent Suppose each exit $x_k$ applies the same gate $L$ up to a scalar $b_k$.
@@ -1819,11 +1860,11 @@ Keeping the count gives the joint~output
 $\displaystyle Ru=\sum_k\ket k\otimes x_k u
 =\Bigl(\sum_k b_k\ket k\Bigr)\otimes Lu.$
 \end{minipage}\par\smallskip
-For \code{guardRound}, $L=-1$, so factoring out $Lu$ leaves
-$-\tfrac35\ket0+\tfrac{16}{25}\ket1+\tfrac{48}{125}\ket2+\cdots$
-in the counter. Knowing how many returns occurred need reveal nothing
-about the data. Here the whole count state, including its relative phases,
-is the same for every input, so the caller receives $Lu$ even after discarding the count.
+For \code{guardRound} we have $L=-1$, so factoring out $Lu$ leaves
+$-\tfrac35\ket0+\tfrac{16}{25}\ket1+\tfrac{48}{125}\ket2+\cdots$ in the counter. This shows that
+knowing how many returns occurred does not have to reveal anything about the data. In this example
+the whole count state, including its relative phases, is the same for every input, and this is why
+the caller receives $Lu$ even after discarding the count.
 \begin{theorem}[Agreement on the returned data]\label{thm:axis}
 Let $\beta:a+c\leftrightarrow b+c$ be a finite iso with nonempty
 external input type $a$. Let $m=|\mathcal B(c)|$ be the number of
@@ -1840,11 +1881,10 @@ $\xi=\sum_k b_k\ket k$, $\sum_k b_k=1$ and $\sum_k|b_k|^2=1$.
 \end{theorem}
 
 If the loops agree, any direction orthogonal to $Lu$ has probability zero on
-unit input $u$. Each exit contributes a nonnegative probability there, so
-$x_k u$ must lie along $Lu$. For two distinct basis inputs $e_i,e_j$, applying
-this fact to $e_i+e_j$ and comparing the orthogonal coefficients along $Le_i$ and
-$Le_j$ forces their multipliers to agree. The same $b_k$ therefore works for every basis input and, by linearity, $x_k=b_kL$. For finitely many exits this
-also follows from the freedom in a Kraus representation~\cite[Cor.~2.23]{Watrous18TQI}.
+unit input $u$. Each exit contributes a nonnegative probability there, and so $x_k u$ has to lie along $Lu$. Now
+take two distinct basis inputs $e_i,e_j$. If we apply this fact to $e_i+e_j$ and compare the
+orthogonal coefficients along $Le_i$ and $Le_j$, we see that their multipliers must agree. So the
+same $b_k$ works for every basis input, and by linearity we get $x_k=b_kL$. If there are finitely many exits, this also follows from the freedom in a Kraus representation~\cite[Cor.~2.23]{Watrous18TQI}.
 Conversely, tracing out a fixed unit count vector leaves $L\rho L^\dagger$.
 
 For $m>0$, Cayley--Hamilton writes every $D^j$ with $j\ge m$ in terms of $I,D,\ldots,D^{m-1}$. Multiplying by $B$ and $C$ puts every delayed exit in the span of $x_1,\ldots,x_m$. Including the immediate exit $A$ gives a closed span containing the sum $L\ne0$, even without a last call. When $m=0$, only $A$ remains. Since $C$ lands in $Y_1$, we could use $d=\dim Y_1$ in place of $m$ throughout. Using $m$ spares us computing $Y_1$.
@@ -1907,9 +1947,8 @@ Hiding the exact count gives the measured loop. For a finite iso with nonempty e
 \end{corollary}
 Tensoring the closed channel with a reference is allowed in a context. In
 \code{bypassRound} we instead add an identity summand \emph{before} closing the body. Only
-the immediate exit acts on this summand. Any delayed exit proportional to it must
-therefore vanish, so replacement with a bypass is safe exactly when every input exits at
-once.
+the immediate exit acts on this summand. Any delayed exit proportional to it must therefore vanish. This implies that replacement with a
+bypass is safe exactly when every input exits at once.
 \newcommand{\phaseReadout}[1]{
 \begin{tikzpicture}[kme circuit,x=#1,y=#1,>={Stealth[length=1.3mm,width=.9mm]},
 port/.style={draw=flipout,line width=.8pt},
@@ -1940,42 +1979,72 @@ ret/.style={draw=flipback,line width=.8pt}]
  (7.75,0) node[right] {$b$};
 \end{tikzpicture}}
 \section{Applications of the coherent loop known from physics}\label{sec:phase}\label{sec:family}
-Physics has long used the loop that writes no count, in rings, cavities and scattering regions,
-and learns what circulates from its response to a phase on the return path. We do the same for a
-clause table. The identities are known, and we add a one-qubit program that reads the
-circulating weight.
+We find the loop that keeps no count in different guises in physics. It seems physicists have
+studied it for a long time, in rings, cavities and scattering regions and such. There one learns what circulates in the loop from its response to a phase on the
+return path. In this section we do the same for a clause table. The identities that we use are
+known, and what we add is a one-qubit program that reads the circulating weight.
 
 \paragraph{A phase on the return wire.}
-Once \code{guardRound} is closed, the caller can see the sign change by
-using a bypass. What the sign alone cannot tell us is how it arose.
-A clause that exits at once with amplitude $-1$ gives exactly the same gate
-as the rotation with feedback. To learn which body we have, we put a phase
-on the return wire before we close it. Only the rotation sends amplitude
-through that wire. We can compute the response from the table or probe it with access to the wire, while the exits still interfere.
+Once \code{guardRound} is closed, the caller can see the sign change by using a bypass. But the sign
+alone does not tell us how it emerged, because a clause that exits at once with amplitude $-1$ gives
+exactly the same gate as the rotation with feedback. If we want to learn which body we have, we can
+put a phase on the return wire before we close it, since only the rotation sends amplitude through
+that wire. We can either compute the response from the table, or probe it if we have access to the
+wire, and in both cases the exits still interfere.
 In \code{trace (guardRound; phaseBack)} the second iso passes \code{exit unit} straight
 through and multiplies \code{back unit} by $z=e^{i\varphi}$. For $z=-1$ its return clause
 reads \mbox{\code{back unit} $\leftrightarrow$ \code{-1 . back unit}}.
 
-\par\smallskip\noindent\begin{minipage}[c]{.68\linewidth}
+\par\smallskip\noindent\begin{minipage}[c]{.41\linewidth}
 \setlength{\parindent}{1em}\indent The direct
 $3/5$ misses the gate, the first return picks up $z$ and gives
 $-(16/25)z$, and the next gives $-(48/125)z^2$. With $t=3/5$ and
 $s=4/5$, each further trip contributes another factor $tz$, giving
 \[
- \Theta_{\rm rot}(z)=t-s^2z(1+tz+t^2z^2+\cdots)=\frac{t-z}{1-tz}.
+ \begin{aligned}
+ \Theta_{\rm rot}(z)&=t-s^2z(1+tz+t^2z^2+\cdots)\\
+ &=\frac{t-z}{1-tz}.
+ \end{aligned}
 \]
 \end{minipage}\hfill
+\begin{minipage}[c]{.26\linewidth}\centering
+\begin{tikzpicture}[x=2.55cm,y=2.55cm,font=\small,
+ exit/.style={draw=flipout,line width=.9pt}]
+ \draw[hairline,line width=.6pt] (-98:1) arc (-98:10:1);
+ \draw[hairline,line width=.6pt] (-.08,0) -- (1.06,0);
+ \node[anchor=north east,text=muted,inner sep=2pt] at (0,0) {$0$};
+ \node[anchor=north west,text=muted,inner sep=2pt] at (1,0) {$1$};
+ \draw[exit,-{Stealth[length=1.8mm,width=1.4mm]}] (0,0) -- ++(0:.6) coordinate (p0);
+ \draw[exit,-{Stealth[length=1.8mm,width=1.4mm]}] (p0) -- ++(240:.64) coordinate (p1);
+ \draw[muted,dashed,line width=.5pt] (p1) -- ++(240:.2);
+ \draw[flipback,line width=.6pt] ($(p1)+(240:.13)$) arc (240:300:.13);
+ \node[text=flipback,inner sep=1pt] at ($(p1)+(270:.21)$) {$\varphi$};
+ \draw[exit,-{Stealth[length=1.8mm,width=1.4mm]}] (p1) -- ++(300:.384) coordinate (p2);
+ \draw[exit,line width=.7pt] (p2) -- ++(0:.2304) -- ++(60:.13824) -- ++(120:.082944)
+   -- ++(180:.0497664) -- ++(240:.0298598) -- ++(300:.0179159) -- ++(0:.0107495);
+ \node[above,text=flipout,inner sep=2pt] at (.3,0) {$x_0$};
+ \node[left,text=flipout,inner sep=3pt] at ($(p0)!.45!(p1)$) {$zx_1$};
+ \node[right,text=flipout,inner sep=3pt] at ($(p1)!.3!(p2)$) {$z^2x_2$};
+ \node[circle,draw=ink,fill=white,line width=.6pt,minimum size=1.6mm,inner sep=0pt]
+   at (-46.83:1) {};
+ \node[anchor=west,inner sep=0pt] at (.83,-.71) {$\Theta_{\rm rot}(z)$};
+\end{tikzpicture}
+\end{minipage}\hfill
 \begin{minipage}[c]{.30\linewidth}\centering
-\includegraphics[width=\linewidth]{figures/75-phased-sheet.pdf}
+\includegraphics[width=\linewidth,alt={The phase-marked return loop. Each return adds a factor z.}]{figures/75-phased-sheet.pdf}
 \end{minipage}\par
 
-On \code{exit unit} the first call sends amplitude $s=4/5$ back, so a
-guard measurement gives \kw{back} with probability $|s|^2=16/25$.
-The next call then starts on \code{back unit}, where its return
-amplitude is $t=3/5$ and the probability of another return is $|t|^2=9/25$.
-The probabilities of making at least one, two and three returns are
-$s^2,s^2t^2,s^2t^4$. Summing these tails counts a run with $k$ returns
-$k$ times, so the mean is $s^2/(1-t^2)=1$ whenever $s\ne0$. A smaller chance $s^2$ of entering is exactly offset by a longer stay, $1/s^2$ returns on average once inside.
+Drawn tip to tail, here for $\varphi=60^\circ$, each arrow after the first return is the one
+before it shrunk by $t$ and turned by $\varphi$, so the arrows wind into one point of the unit
+circle, since $|t-z|=|1-tz|$.
+
+On \code{exit unit} the first call sends amplitude $s=4/5$ back, so if we measure the guard we get
+\kw{back} with probability $|s|^2=16/25$. The next call then starts on \code{back unit}. There the
+return amplitude is $t=3/5$, so the probability of another return is $|t|^2=9/25$. This means that
+the probabilities of making at least one, two and three returns are $s^2,s^2t^2,s^2t^4$. If we sum
+these tails, a run with $k$ returns is counted $k$ times, and so the mean is $s^2/(1-t^2)=1$
+whenever $s\ne0$. A smaller chance $s^2$ of entering is exactly offset by a longer stay, which is
+$1/s^2$ returns on average once we are inside.
 
 When we close the wire coherently, the same returns contribute amplitudes
 $s,stz,s(tz)^2,\ldots$ just before the phase gate. At $z=1$ they add to
@@ -2027,26 +2096,36 @@ $\langle u,Q(z)u\rangle$ measures the circulating weight. For a fixed return
 count $k$, the output simply acquires $z^k$, so $\Theta(z)=z^kL$ and $Q(z)=kI$.
 
 Averaging $\|F_z u\|^2$ over a full turn cancels the cross terms, leaving
-$\|Cu\|^2+\|D_1Cu\|^2+\|D_1^2Cu\|^2+\cdots$. These are the probabilities
-of at least one return, at least two, and so on. Their sum counts a run with $k$ returns $k$ times. When the agreement test permits a measured replacement, this gives its expected cost in calls to the body: $1+\langle u,Nu\rangle$, including the first call.
+$\|Cu\|^2+\|D_1Cu\|^2+\|D_1^2Cu\|^2+\cdots$. These terms are the probabilities of at least one
+return, at least two returns, and so on, so their sum counts a run with $k$ returns $k$ times. This
+is useful when the agreement test allows us to replace the loop by a measured one, because then it
+gives the expected cost of the replacement in calls to the body, which is $1+\langle u,Nu\rangle$ if
+we include the first call.
 
-Summing these means over an orthonormal input basis gives $\tr N$. To see why this is a dimension, substitute $CC^\dagger=I_{Y_1}-D_1D_1^\dagger$ into each tail. Writing $a_j=\tr(D_1^jD_1^{\dagger j})$, the $j$th tail contributes $a_j-a_{j+1}$. These differences sum to $a_0=\dim Y_1$ since $D_1^j\to0$ (Appendix~\ref{app:deriv}). For $X'=X$, counting the initial call gives the monitored sum $\dim X+\dim Y_1$~\cite[Thm.~3.2, Eq.~(9)]{Bourgain14Subspace}.
+If we sum these means over an orthonormal input basis we get $\tr N$. To see why this is a
+dimension, we substitute $CC^\dagger=I_{Y_1}-D_1D_1^\dagger$ into each tail. With
+$a_j=\tr(D_1^jD_1^{\dagger j})$, the $j$th tail then contributes $a_j-a_{j+1}$. These differences sum to $a_0=\dim Y_1$ since $D_1^j\to0$ (Appendix~\ref{app:deriv}). For $X'=X$, counting the initial call gives the monitored sum $\dim X+\dim Y_1$~\cite[Thm.~3.2, Eq.~(9)]{Bourgain14Subspace}.
 
 \paragraph{Reading the weight with one qubit.}
-We let a qubit turn a little each time amplitude crosses the return wire.
-The idea comes from the Larmor clock, which probes the time a particle
-spends in a region by letting a weak magnetic field turn its spin only
-there~\cite{Buttiker83Larmor,Steinberg95Dwell}.
+We let a qubit turn a little every time the amplitude crosses the return wire. This idea comes from Larmor clocks, which are formulated to probe how much time a particle spends in
+a region. It is done by having a weak magnetic field turn its spin in that restricted
+region~\cite{Buttiker83Larmor,Steinberg95Dwell}.
 
-In Figure~\ref{fig:phase-probe} the probe starts in $(\ket0+\ket1)/\sqrt2$ and travels with the data, enlarging the return wire to $H_r\otimes Y$. On each return its branches pick up $z$ and $ze^{i\delta}$, so after $k$ returns their relative phase is $e^{ik\delta}$.
-After the exits have added, $S^\dagger$ multiplies the second branch by $-i$,
-so the final Hadamard reads the imaginary part of the overlap~\cite[p.~1, following Eq.~(3)]{Childs13Hadamard}:
+In Figure~\ref{fig:phase-probe} the probe starts in $(\ket0+\ket1)/\sqrt2$ and travels with
+the data, which enlarges the return wire to $H_r\otimes Y$. On each return its two branches
+pick up $z$ and $ze^{i\delta}$, so after $k$ returns their relative phase is $e^{ik\delta}$.
+Once the exits have added, we apply $S^\dagger$, which multiplies the second branch by $-i$, and
+the final Hadamard reads the imaginary part of the overlap~\cite[p.~1, following
+Eq.~(3)]{Childs13Hadamard}:
 \[
  \Pr(b=0)-\Pr(b=1)
  =\operatorname{Im}\langle\Theta(z)u,\Theta(ze^{i\delta})u\rangle
  =\delta\,\|F_z u\|^2+O(\delta^2).
 \]
-An immediate exit leaves the bits balanced, while \code{guardRound} at $z=1$ gives a difference of $4\delta+O(\delta^2)$. Over $n$ runs the frequency difference divided by $\delta$ estimates four with bias $O(\delta)$ and variance at most $1/(n\delta^2)$. Near $t=1$ the peak narrows and the probe needs a smaller step (Appendix~\ref{app:observing}).
+For an immediate exit the two bits stay balanced, whereas for \code{guardRound} at $z=1$ we get a
+difference of $4\delta+O(\delta^2)$. So over $n$ runs, the difference of the two frequencies divided
+by $\delta$ is an estimate of four, with bias $O(\delta)$ and variance at most $1/(n\delta^2)$. Near
+$t=1$ the peak gets narrower and the probe needs a smaller step (Appendix~\ref{app:observing}).
 
 \begin{figure}[!htbp]\centering
 \begin{minipage}[c]{.54\linewidth}\centering
@@ -2075,23 +2154,25 @@ An immediate exit leaves the bits balanced, while \code{guardRound} at $z=1$ giv
 $(\ket0\otimes\Theta(z)u+\ket1\otimes\Theta(ze^{i\delta})u)/\sqrt2$.
 The curve is the weight for \code{guardRound}, the dashed line its mean.}
 \label{fig:phase-probe}
-\Description{A probe qubit controls the extra return phase. At zero phase the weight is four; its average over the full circle is one.}
+\Description{A probe qubit controls the extra return phase. At zero phase the weight is four, and its average over the full circle is one.}
 \end{figure}
 
 \paragraph{Averaging over the phase.}
-Keep $\delta$ fixed and choose $z$ uniformly for each run. Averaging $z^{k-j}$ leaves only pairs with equal counts.
-Each surviving count $k$ turns the probe by $k\delta$, so for \code{guardRound}
-the bit probabilities now differ by $\delta+O(\delta^2)$: the probe reads the
-measured mean of one. The same average on the data gives
+Now we keep $\delta$ fixed and choose $z$ uniformly for each run. When we average $z^{k-j}$, only
+the pairs with equal counts survive. Each count $k$ that survives turns the probe by $k\delta$, so
+for \code{guardRound} the bit probabilities now differ by $\delta+O(\delta^2)$, which means that the probe reads
+the measured mean of one. The same average on the data gives
 \begin{equation}\label{eq:haar}
  \meas(\rho)=\frac1{2\pi}\int_0^{2\pi}\Theta(e^{i\varphi})\rho
        \Theta(e^{i\varphi})^\dagger\,d\varphi .
 \end{equation}
-Without the probe the bypass caller reads $1$ at $z=1$ and $0$ at $z=-1$. A fair coin
-choosing between them gives $1$ half the time. Only odd counts change sign, so equal
+Without the probe, the bypass caller reads $1$ at $z=1$ and $0$ at $z=-1$. A fair coin
+between them gives $1$ half the time. Only odd counts change sign, so equal
 parities still interfere (Appendix~\ref{app:readings}).
 
-Over a full turn, the first Hadamard sends $1/\sqrt2$ down each path. The second subtracts the loop path from the bypass and divides by $\sqrt2$, giving amplitude $(1-\Theta_{\rm rot}(z))/2$ at output $1$. Since $|\Theta_{\rm rot}(z)|=1$, its probability is $(1-\operatorname{Re}\Theta_{\rm rot}(z))/2$. Every delayed exit carries a power $z^k$ whose average vanishes, leaving the immediate $3/5$ and probability $(1-3/5)/2=1/5$.
+Over a full turn, the first Hadamard sends $1/\sqrt2$ down each path. The second one subtracts the
+loop path from the bypass and divides by $\sqrt2$, so at output $1$ we get the amplitude
+$(1-\Theta_{\rm rot}(z))/2$. Since $|\Theta_{\rm rot}(z)|=1$, its probability is $(1-\operatorname{Re}\Theta_{\rm rot}(z))/2$. Every delayed exit carries a power $z^k$ whose average vanishes, leaving the immediate $3/5$ and probability $(1-3/5)/2=1/5$.
 
 Varying $z$ gives \code{guardRound} an overall phase because every exit is a multiple of one gate. Conversely, a fixed data channel has the same value at $z=1$ as its average, so coherent feedback and guard measurement agree (Appendix~\ref{app:deriv}).
 
@@ -2107,10 +2188,10 @@ $\Theta_{\rm rot}(z)^2$ for two rotations.
 In two identical rings a short pulse records the total. The first pulse passes straight through both rings. One trip later, the pulse from a trip in the first ring meets the pulse from a trip in the second.
 \end{minipage}\hfill
 \begin{minipage}[b]{.33\linewidth}\raggedleft
-\includegraphics[width=\linewidth]{figures/80-sequenced-sheets.pdf}
+\includegraphics[width=\linewidth,alt={Two closed loops U and V in sequence on one sheet, with the same phase z on both return wires and the response after each loop.}]{figures/80-sequenced-sheets.pdf}
 \end{minipage}\par
 
-At the frequency where a trip takes a whole number of cycles, the two sign changes cancel. But when we vary the common phase the responses multiply, so their phase shifts add. One ring multiplied the amplitude by $-1-4i\delta+O(\delta^2)$ at $z=e^{i\delta}$. The pair multiplies it by $(-1-4i\delta)^2=1+8i\delta+O(\delta^2)$, as labeled on the sheet, and the probe reads the imaginary part: a bit imbalance of $8\delta+O(\delta^2)$ for the pair and zero for a straight wire. At every $z$ the weights add. Each averages over $z$ to one, its measured mean (Theorem~\ref{thm:deriv}), so the pair averages two. The probe cannot tell which loop returned, so a return below and one above still interfere.
+At resonance the two sign changes cancel. But when we vary the common phase the responses multiply, so their phase shifts add. One ring multiplied the amplitude by $-1-4i\delta+O(\delta^2)$ at $z=e^{i\delta}$. The pair multiplies it by $(-1-4i\delta)^2=1+8i\delta+O(\delta^2)$, as labeled on the sheet, and the probe reads the imaginary part: a bit imbalance of $8\delta+O(\delta^2)$ for the pair and zero for a straight wire. At every $z$ the weights add. Each averages over $z$ to one, its measured mean (Theorem~\ref{thm:deriv}), so the pair averages two. The probe cannot tell which loop returned, so a return below and one above still interfere.
 
 \section{Further related work and future directions}
 Sabry et al.\ iterate by recurring on smaller arguments~\cite{SabryValironVizzotto18}, whereas closing the return wire lets arbitrarily many trips contribute to a single clause. Cl\'ement and Perdrix eliminate feedback in polarizing beam-splitter diagrams on at least two wires with invertible gates, where a path uses each feedback wire at most twice~\cite[Prop.~26]{ClementPerdrix20PBS}. For our unitary tables Andr\'es-Mart\'inez's construction sums all trips through each port~\cite[Thm.~3.3.15]{AndresMartinez22Thesis}.
@@ -2121,19 +2202,18 @@ A fresh test qubit distinguishes calls three and five~\cite[Fig.~2 and \S~4]{Ass
 Separate counters remember which loop returned. Whether a shared total suffices can be decided by comparing the data channels (Appendix~\ref{app:axis}). We would like to infer this from the clauses, also for recursive calls that reach the same depth by different routes.
 
 \section{Conclusion}
-Can a quantum computer run a loop? For a finite reversible body we have three ways to do it. We can keep the count in a register that advances on each return, measure the guard after each call to decide whether to repeat, or leave the count implicit and compile coherent feedback into a gate. They agree on the data exactly when the first $m+1$ exits are multiples of one exit (Theorem~\ref{thm:axis}).
+Can a quantum computer run a loop? For a finite reversible body we show three ways to do it. We can keep the count in a register that advances on each return, measure the guard after each call to decide whether to repeat, or leave the count implicit and compile coherent feedback into a gate. They agree on the data exactly when the first $m+1$ exits are multiples of one exit (Theorem~\ref{thm:axis}).
 
-All three read the series $A+B(I+D+D^2+\cdots)C$. Bartha's Kleene formula takes its limit, and the term $BD^kC$ is our exit $x_{k+1}$~\cite[Eq.~(1)]{Bartha14QuantumTuringAutomata}. Over the Booleans the same sum is reachability, $I\lor D\lor D^2\lor\cdots$. Its terms can only add: a path after five returns cannot undo one after three, so forgetting the count loses nothing. Amplitudes, however, can cancel, as in $3/5-16/25-\cdots=-1$. The coherent loop adds them, a counter keeps them apart, and measurement adds their probabilities.
+All three read the series $A+B(I+D+D^2+\cdots)C$. Bartha's Kleene formula takes the limit of this
+series, and the term $BD^kC$ is our exit map
+$x_{k+1}$~\cite[Eq.~(1)]{Bartha14QuantumTuringAutomata}. Over the Booleans the same series is
+reachability, $I\lor D\lor D^2\lor\cdots$. Its terms can only add and a path after five returns
+cannot undo one after three. Amplitudes, however, can cancel, as in $3/5-16/25-\cdots=-1$. The
+coherent loop adds them, a counter keeps them apart, and measurement adds their probabilities.
 
-The choice recurs wherever a program's history stays quantum. A set in superposition needs a history-independent representation: if two insertion orders leave $[1,2]$ and $[2,1]$ for the same set, their amplitudes no longer cancel~\cite[\S~1.2, Def.~3.1]{YuanCarbin22Tower}. Two loops in sequence show this. The first sends $\ket0$ straight through and $\ket1$ once around, the second the reverse, so on $\ket+$ both branches make one return. A shared counter reads $1$ on both, like the set, leaving $\ket+$. A counter on each loop reads $(0,1)$ beside $\ket0$ and $(1,0)$ beside $\ket1$, like the two lists, and discarding them leaves an equal mixture (Appendix~\ref{app:programs}). We knew all along that there was one return. What changed the qubit was writing down where it happened. Even a counter, the simplest data structure, has a history that a program can keep, measure or erase. Each has a consequence, and only erased histories interfere.
+The choice is there wherever a program's history is quantum. For example, even a set in
+superposition needs a history-independent representation: if two insertion orders leave $[1,2]$ and $[2,1]$ for the same set, their amplitudes no longer cancel~\cite[\S~1.2, Def.~3.1]{YuanCarbin22Tower}. Two loops in sequence show this. The first sends $\ket0$ straight through and $\ket1$ once around, the second the reverse, so on $\ket+$ both branches make one return. A shared counter reads $1$ on both, like the set, leaving $\ket+$. A counter on each loop reads $(0,1)$ beside $\ket0$ and $(1,0)$ beside $\ket1$, like the two lists, and discarding them leaves an equal mixture (Appendix~\ref{app:programs}). We knew all along that there was one return. What changed the qubit was writing down where it happened. Even a counter, the simplest data structure, has a history that a program can keep, measure or erase. Each has a consequence, and only erased histories interfere.
 
-\par\smallskip\noindent\textbf{AI Use.}
-The authors used ChatGPT Codex (GPT-6.1 Sol) to revise and format prose, generate TeX for
-figures, survey the literature (especially in optics), implement allocation and hiding,
-and check their reasoning, and Opus 5.5 for manuscript review. They
-verified the results and take responsibility for the paper.
-
-\clearpage
 \section*{Data-Availability Statement}
 The accompanying artifact contains the \textsc{iso} interpreter, the paper's runnable
 examples, an exact checker for real rational clause tables, and a script for comparing
@@ -2729,7 +2809,7 @@ Mingsheng Ying, Nengkun Yu, and Yuan Feng. 2012. Defining Quantum Control Flow. 
 \newblock \showarticletitle{Tower: data structures in quantum superposition}.
 \newblock \bibinfo{journal}{\emph{Proc. ACM Program. Lang.}}
   \bibinfo{volume}{6}, \bibinfo{number}{OOPSLA2}, Article \bibinfo{articleno}{134}
-  (\bibinfo{year}{2022}), \bibinfo{numpages}{41}~pages.
+  (\bibinfo{year}{2022}), \bibinfo{numpages}{30}~pages.
 \newblock
 \showeprint[arxiv]{2205.10255}.
 \href{https://doi.org/10.1145/3563297}{doi:\nolinkurl
@@ -2774,12 +2854,11 @@ of quantum recursive programs}.
 \noindent Citations in these appendices refer to the reference list of the paper.\par\medskip
 \section{Typing and interpreting the clauses}\label{app:rules}
 \subsection{Syntax}
-In \code{trace guardRound on unit}, \code{trace guardRound} closes
-the return wire of the named table and \code{on} applies the resulting
-iso to \code{unit}. Figure~\ref{fig:syntax} gives the grammar.
-Types are built from $0$ and $1$ by sum and tensor, written \code{+} and \code{x} in source types.
-In programs, \code{;} denotes sequence, \code{+} direct sum, \code{*}
-tensor and \code{dagger} the adjoint.
+In \code{trace guardRound on unit}, the part \code{trace guardRound} closes the return wire of the
+named table, and \code{on} applies the iso that we get to \code{unit}. The grammar is given in
+Figure~\ref{fig:syntax}. Types are built from $0$ and $1$ by sum and tensor, which we write as
+\code{+} and \code{x} in source types. In programs we write \code{;} for sequence, \code{+} for
+direct sum, \code{*} for tensor and \code{dagger} for the adjoint.
 \begin{figure}[!htbp]
 \centering
 \(\begin{aligned}
@@ -2804,24 +2883,23 @@ signature uses $::$, while the \kw{round} abbreviation uses $:$. In $\mathsf{tra
 \Description{The grammar separates types, patterns, expressions and
 reversible definitions.}
 \end{figure}
-Before matching or typing, recursively replace $\mathsf{exit}\,v$ and
-$\mathsf{back}\,v$ by $\mathrm{left}\,v$ and $\mathrm{right}\,v$, preserving
-their payloads. Section~\ref{sec:iso} gives the other surface abbreviations.
-Listings render \code{<->} as $\leftrightarrow$ and \code{<}, \code{>} as
-$\langle$, $\rangle$. The surface prefix operators
-(including \code{dagger}, written $\omega^\dagger$ in formulas) bind more tightly
-than \code{*}, then \code{+}, then \code{;}. The outer \code{on} applies the entire
-program to its input, written $\omega\,t$ in the core grammar.
+Before we match or type a program, we recursively replace $\mathsf{exit}\,v$ and $\mathsf{back}\,v$
+by $\mathrm{left}\,v$ and $\mathrm{right}\,v$ and keep their payloads. The other surface
+abbreviations are given in Section~\ref{sec:iso}. In listings we render \code{<->} as
+$\leftrightarrow$ and \code{<}, \code{>} as $\langle$,~$\rangle$. The surface prefix operators
+(including \code{dagger}, which we write as $\omega^\dagger$ in formulas) bind more tightly than
+\code{*}, which binds more tightly than \code{+}, and \code{;} binds the least. The outer \code{on}
+applies the entire program to its input, and in the core grammar this is written $\omega\,t$.
 
 \subsection{Statics}
-Checking and evaluation use the pair $(|\Sigma|,s)$ in lexicographic order, where $s$ is the size of the subprogram. Unfolding a name shortens the
-declaration prefix, while checking a clause or its local call descends into a
-proper subterm. At each such call we use the checked matrix of the smaller iso.
-Matrix combinators, once elaborated, evaluate by structural recursion.
+Both checking and evaluation go by induction on the pair $(|\Sigma|,s)$ in lexicographic order,
+where $s$ is the size of the subprogram. When we unfold a name the declaration prefix gets shorter,
+and when we check a clause or its local call we go down into a proper subterm. At each such call we
+use the checked matrix of the smaller iso. Once the matrix combinators are elaborated, they are
+evaluated by structural recursion.
 
-Write $\Sigma\ \mathsf{ok}$ for a checked prefix. Both declaration forms add
-a fresh name whose body checks in that prefix. Write
-$\Sigma\vdash d\Rightarrow\Sigma'$ for the extension and
+We write $\Sigma\ \mathsf{ok}$ for a checked prefix. Both declaration forms add a fresh name whose
+body is checked in that prefix. We write $\Sigma\vdash d\Rightarrow\Sigma'$ for the extension, and
 $\sigma=(a+c)\leftrightarrow(a+c)$ for the type of a \kw{round}.
 \[
  \frac{}{\varnothing\ \mathsf{ok}}\qquad
@@ -2829,13 +2907,13 @@ $\sigma=(a+c)\leftrightarrow(a+c)$ for the type of a \kw{round}.
        \quad\Sigma\vdash\omega:a\leftrightarrow b}
       {\Sigma,(f=\omega:a\leftrightarrow b)\ \mathsf{ok}} .
 \]
-An ordinary declaration adds $(f=\omega:a\leftrightarrow b)$.
-Under the same freshness premise, $\Sigma\vdash\mathcal T:\sigma$ gives
-$\Sigma\vdash\kw{round}\ f:a+c=\mathcal T\Rightarrow\Sigma,(f=\mathcal T:\sigma)$.
+So an ordinary declaration adds $(f=\omega:a\leftrightarrow b)$. For a \kw{round} we need the same
+freshness premise, and then from $\Sigma\vdash\mathcal T:\sigma$ we get $\Sigma\vdash\kw{round}\
+f:a+c=\mathcal T\Rightarrow\Sigma,(f=\mathcal T:\sigma)$.
 \paragraph{Patterns and expressions.}
-A context $\Delta$ gives a type to each pattern variable. We write $\Delta_1,\Delta_2$
-when the two contexts have disjoint domains. The values we may assign to a
-variable of type $a$ come from its finite basis:
+A context $\Delta$ gives a type to each pattern variable, and we write $\Delta_1,\Delta_2$ only when
+the two contexts have disjoint domains. The values that we can assign to a variable of type $a$ are
+the ones in its finite basis:
 \[
 \begin{aligned}
  \mathcal B(0)&=\varnothing,& \mathcal B(1)&=\{*\},\\
@@ -2844,11 +2922,11 @@ variable of type $a$ come from its finite basis:
  &\mathcal B(a\otimes b)&=\mathcal B(a)\times\mathcal B(b).
 \end{aligned}
 \]
-Since $\mathcal B(0)$ is empty, the empty table gives the unique map on $0$.
-Whenever we choose a unit input or require the exits to span a line, we assume
-the external input type has at least one basis value.
+Note that $\mathcal B(0)$ is empty, so the empty table gives the unique map on $0$. Whenever we
+choose a unit input, or require that the exits span a line, we assume that the external input type
+has at least one basis value.
 
-The pattern judgment $\Delta\vdash v:a$ binds one basis value per variable:
+With the pattern judgment $\Delta\vdash v:a$ each variable is bound to one basis value:
 \begin{mathpar}
  \isorule{}{\,\varnothing\vdash *:1}
  \and \isorule{}{x:a\vdash x:a}
@@ -2858,16 +2936,16 @@ The pattern judgment $\Delta\vdash v:a$ binds one basis value per variable:
        {\Delta_1,\Delta_2\vdash\langle v,w\rangle:a\otimes b}.
 \end{mathpar}
 An assignment $\gamma\in\mathcal B(\Delta)=\prod_{(x:a)\in\Delta}\mathcal B(a)$
-chooses one basis value for each variable. There is one way to assign no
-variables and none to assign a variable of empty type. Write
-$\mathcal H(\Delta)=\mathbb C^{\mathcal B(\Delta)}$ for the space with these assignments as its basis.
+chooses one basis value for each variable. So there is exactly one way to assign no variables, and
+there is no way to assign a variable of empty type. We write $\mathcal H(\Delta)=\mathbb C^{\mathcal
+B(\Delta)}$ for the space that has these assignments as its basis.
 
-Substitution builds $v[\gamma]$ from the assignment, and matching recovers
-$\gamma$ from that value. For unit there is nothing to bind, a variable binds
-the value itself, and a pair matches its two components in disjoint contexts.
-A tag restricts which values match, but on a matching value we remove the tag
-and continue. Without tag tests, a product pattern therefore gives a bijection
-onto the whole basis, including when the basis is empty.
+Substitution builds the value $v[\gamma]$ from the assignment, and matching goes the other way and
+recovers $\gamma$ from that value. For unit there is nothing to bind, a variable binds the value
+itself, and a pair matches its two components in disjoint contexts. A tag restricts which values can
+match, but when a value does match we remove the tag and continue. So a product pattern that has no
+tag tests gives a bijection onto the whole basis, and this includes the case where the basis is
+empty.
 
 This is why a local call can use $q$ to assemble its argument and $p$ to bind
 every possible result. A variable in either position may carry a whole tagged
@@ -2960,7 +3038,7 @@ $\displaystyle
  &=\underbrace{\textcolor{flipout}{\tfrac35}\,
        \textcolor{flipback}{\bigl(-\tfrac45\bigr)}}_{\text{exit row}}
    +\underbrace{\textcolor{flipout}{\tfrac45}\,
-       \textcolor{flipback}{\tfrac35}}_{\text{back row}}\\
+       \textcolor{flipback}{\bigl(\tfrac35\bigr)}}_{\text{back row}}\\
  &=-\tfrac{12}{25}+\tfrac{12}{25}=0.
 \end{aligned}$
 \end{minipage}\par
@@ -2982,8 +3060,8 @@ e_i:b\quad(i\in I)\\
   {\Sigma\vdash\{v_i\leftrightarrow e_i\}_{i\in I}:a\leftrightarrow
   b}
 \end{mathpar}
-The ground instances $v_i[\mathcal B(\Delta_i)]$ partition the input basis;
-empty parts contribute no columns. Over an exact coefficient domain such as
+The ground instances $v_i[\mathcal B(\Delta_i)]$ partition the input basis,
+and empty parts contribute no columns. Over an exact coefficient domain such as
 $\mathbb Q(i,\sqrt2)$ the rule is decidable. For unrestricted mathematical
 complex parameters it defines a predicate.
 
@@ -3237,8 +3315,7 @@ Its action is the unique linear map from $\operatorname{Op}(0)$ to $\operatornam
 $\mathsf{measure}_0$ to the embedded identity on $0$. These supply
 the empty cases omitted from the inhabited-type formulas in the body.
 
-For $\mathsf{while}$, allocate a fresh bit at $0$ and apply the
-ordinary iso
+For $\mathsf{while}$ we allocate a fresh bit at $0$ and apply the ordinary iso
 \[
 \begin{aligned}
  \omega_{\rm tag}=\{\quad
@@ -3253,16 +3330,16 @@ ordinary iso
  \end{aligned}
 : (b+c)\otimes\kw{Qubit}\leftrightarrow(b+c)\otimes\kw{Qubit}.
 \]
-The clauses permute the basis. Fixing the fresh bit at $0$ gives the
-tag isometry $T$. On $v\in\sem b$ and $y\in\sem c$ it acts by
+These clauses just permute the basis. If we fix the fresh bit at $0$ we get the tag isometry $T$,
+which on $v\in\sem b$ and $y\in\sem c$ acts by
 \[
 T(v,y)= (\iota_{\rm ext}v)\otimes\ket0+(\iota_{\rm ret}y)\otimes\ket1
 .
 \]
-Applying $T$ after $U$ and tracing out the copied bit removes the cross terms
-between the exit and return tags. We can therefore keep the exit block and feed
-back the return block by the classical sum. This is the operation we call
-$\mathsf{while}$. Because $T$ copies only the tag, the two payload types may differ.
+If we apply $T$ after $U$ and then trace out the copied bit, the cross terms between the exit tag
+and the return tag are removed. This means that we can keep the exit block and feed back the return
+block by the classical sum, and this is the operation that we call $\mathsf{while}$. Note that $T$
+copies only the tag, so the two payload types are allowed to differ.
 
 When $a=b=c$, let $\mathsf{factor}:a+a\leftrightarrow
 a\otimes\kw{Qubit}$ and $\mathsf{dist}=\mathsf{factor}^\dagger$, and
@@ -3280,64 +3357,61 @@ original body followed by exposure, measurement and restoration of
 its tag.
 
 \paragraph{Soundness.}
-Induct jointly on declaration-prefix length and source-subprogram size as in the
-static rules. For each basis input the matching clause supplies a column. At a local
-call the induction hypothesis gives a unitary for its checked iso, so any enclosed
-feedback has a unique external output by Theorem~\ref{thm:total}. The table denotes a unitary
-because the admission rule requires these columns to form an orthonormal
-basis of the output. Sequence, sum, tensor and dagger preserve unitarity,
-as does trace by Theorem~\ref{thm:total}.
+The proof is by a joint induction on the length of the declaration prefix and the size of the source
+subprogram, as in the static rules. For each basis input the matching clause gives us a column. At a
+local call the induction hypothesis gives a unitary for its checked iso, and so by
+Theorem~\ref{thm:total} any feedback that it encloses has a unique external output. The table
+denotes a unitary because the admission rule requires that these columns form an orthonormal basis
+of the output. Sequence, sum, tensor and dagger all preserve unitarity, and so does trace by
+Theorem~\ref{thm:total}.
 
-For $\mathsf{lift}$, sending $u$ to $(u,0)$ preserves inner products,
-as does the unitary that follows. The same argument applies to
-$\mathsf{count}_K$, which sends $u$ to $\ket0\otimes u$ before applying
-the enlarged loop. Embedding an isometry gives a channel, and tracing
-out one output preserves that property.
-For \kw{while}, each partial sum in~\eqref{eq:meas} is completely positive
-because each exit acts by $\rho\mapsto x_k\rho x_k^\dagger$. The cone is
-closed in finite dimension, so the limit is completely positive too.
-The limit preserves trace because the exit probabilities sum to one on every unit input, by $\sum_k x_k^\dagger x_k=I$.
+For $\mathsf{lift}$, the map that sends $u$ to $(u,0)$ preserves inner products, and so does the
+unitary that follows it. We can use the same argument for $\mathsf{count}_K$, which sends $u$ to
+$\ket0\otimes u$ before it applies the enlarged loop. When we embed an isometry we get a channel,
+and if we trace out one output it is still a channel. For \kw{while}, each partial sum
+in~\eqref{eq:meas} is completely positive, because each exit acts by $\rho\mapsto x_k\rho
+x_k^\dagger$. In finite dimension the cone of such maps is closed, so the limit is completely
+positive too. The limit also preserves the trace, since by $\sum_k x_k^\dagger x_k=I$ the exit
+probabilities sum to one on every unit input.
 
-These cases establish that evaluation computes the denoted unitary,
-isometry or channel at its respective layer. A closed term $t:a$ denotes a
-vector in $\mathbb C^{\mathcal B(a)}$ whose norm depends on its coefficients.
-Conversely, the columns of any finite unitary $V$ give the admitted clauses
-$s\leftrightarrow\sum_t V_{ts}t$, including the empty table.
+With these cases we have shown that at each layer evaluation computes what the program denotes
+there, which is a unitary, an isometry or a channel. A closed term $t:a$ denotes a vector in
+$\mathbb C^{\mathcal B(a)}$, and its norm depends on its coefficients. In the other direction, the
+columns of any finite unitary $V$ give the admitted clauses $s\leftrightarrow\sum_t V_{ts}t$, and
+this includes the empty table.
 
 \section{Convergence, probability and elimination}\label{app:total}
-For a classical reversible body, follow an external input through its permutation
-table. If the path entered an internal cycle, the first value it reached there
-would have two predecessors. It can therefore visit each return value at most
-once and must exit within $|\mathcal B(c)|+1$ calls, as in reversible flowchart semantics~\cite[Prop.~3.10]{GluckKaarsgaard18Flowchart}~\cite[Prop.~5.3]{KaarsgaardRennela21JIRC}.
+For a classical reversible body we can follow an external input through its permutation table. If
+the path entered an internal cycle, then the first value that it reached there would have two
+predecessors, which is not possible in a permutation. So the path can visit each return value at
+most once, and it must exit within $|\mathcal B(c)|+1$ calls, as in reversible flowchart semantics~\cite[Prop.~3.10]{GluckKaarsgaard18Flowchart}~\cite[Prop.~5.3]{KaarsgaardRennela21JIRC}.
 In Figure~\ref{fig:48-paths-cycles} the two external paths give a swap.
 \begin{figure}[!htbp]\centering
 \includegraphics
-[width=.94\linewidth]{figures/48-paths-cycles.pdf}
+[width=.94\linewidth,alt={The labels A, B and C name basis sets rather than matrix blocks. Edge labels one, two and three count calls, starting at one. Two internal points form an inaccessible cycle.}]{figures/48-paths-cycles.pdf}
 \caption{A reversible loop on basis sets $A=\mathcal B(a)$, $B=\mathcal B(b)$ and $C=\mathcal B(c)$ has two external paths and an internal cycle. An edge numbered $k+1$ is the call after $k$ returns. The two nonzero exit maps have disjoint domains and their sum
 is a swap.}\label{fig:48-paths-cycles}
 \Description{The labels A, B and C name basis sets rather than matrix
 blocks. Edge labels one, two and three count calls, starting at one.
 Two internal points form an inaccessible cycle.}
 \end{figure}
-The split illustrated by \code{extraPort} in Section~\ref{sec:trace} lets us bound the weight left after each call.
+For a unitary body we use the split that \code{extraPort} illustrates in Section~\ref{sec:trace},
+which lets us bound the weight that is left after each call.
 \begin{proof}[Proof of Theorem~\ref{thm:total}]
 \setlength{\parindent}{\appendixindent}
-If we start with $y$ on the return wire, the next call emits $By$ and
-sends $Dy$ back. After $j$ more returns the amplitude that can leave is
-$BD^jy$, so the states that never emit form
-$Y_0=\bigcap_{j\ge0}\ker BD^j$, the unitary part of $D$ in the
+Suppose we start with $y$ on the return wire. Then the next call emits $By$ and sends $Dy$ back, and
+after $j$ more returns the amplitude that can leave is $BD^jy$. So the states that never emit are
+the ones in $Y_0=\bigcap_{j\ge0}\ker BD^j$, which is the unitary part of $D$ in the
 Sz.-Nagy--Foia\c{s} decomposition~\cite[Thm.~3.3.7]{AndresMartinez22Thesis}.
 
-For $y\in Y_0$ the whole output of $U$ is $(0,Dy)$, with $Dy\in Y_0$.
-Preservation of norm makes $D$ an isometry on $Y_0$, hence onto there
-by finite dimensionality. Since $U$ carries $0\oplus Y_0$ onto itself,
-its restriction there is a unitary $D_0$ whose eigenvectors span $Y_0$.
-Conversely, if $Dv=\lambda v$ with $|\lambda|=1$, norm preservation gives
-$Bv=0$, hence $BD^jv=0$ for every $j$. This identifies the two
-descriptions of $Y_0$. On the orthogonal complement, $U$ restricts
-to the unitary $U_1$ that takes $X\oplus Y_1$ onto $X'\oplus Y_1$,
-where $Y_1=Y_0^\perp$. In particular, the first return $Cu$ lies in
-$Y_1$ and $D$ keeps every later return there.
+For $y\in Y_0$ the whole output of $U$ is $(0,Dy)$, and $Dy$ is again in $Y_0$. Since $U$ preserves
+the norm, $D$ is an isometry on $Y_0$, and because the dimension is finite it is also onto there. So
+$U$ carries $0\oplus Y_0$ onto itself, and its restriction there is a unitary $D_0$ whose
+eigenvectors span $Y_0$. In the other direction, if $Dv=\lambda v$ with $|\lambda|=1$, then
+preservation of the norm gives $Bv=0$, and hence $BD^jv=0$ for every $j$. This shows that the two
+descriptions of $Y_0$ are the same. On the orthogonal complement, $U$ restricts to the unitary $U_1$
+that takes $X\oplus Y_1$ onto $X'\oplus Y_1$, where $Y_1=Y_0^\perp$. In particular the first return
+$Cu$ lies in $Y_1$, and $D$ keeps every later return there.
 
 \pic{52-chain}{The no-emission spaces stabilize within $\dim Y$
 steps. Panel (b) is the four-state cycle
@@ -3347,102 +3421,92 @@ $D\ket3=0$. In panel (c), $\|D_1\|=3/5$ and $m=2$, so
 $q=\|D_1^2\|=9/25$. Squaring the norm bound gives the weight bound. Each pair of calls multiplies the weight by $q^2$, so the staircase $q^{2\lfloor n/m\rfloor}$ meets the exact weight $(9/25)^n$ at every even $n$.}{A descending chain
 and a geometric bound on the live return weight.}
 
-To see how quickly amplitude leaves $Y_1$, let $K_j$ consist of the
-states that emit nothing for the first $j$ calls. Then $K_0=Y$ and
-$K_{j+1}=\{y:By=0,\ Dy\in K_j\}$. Each space lies inside the one
-before it. If two successive spaces agree, the recurrence gives the
-same space at every later call. There can be at most $m=\dim Y$
-strict decreases, so $K_m=Y_0$ (Figure~\ref{fig:52-chain}).
+Next we want to see how quickly the amplitude leaves $Y_1$. Let $K_j$ be the space of states that
+emit nothing for the first $j$ calls, so $K_0=Y$ and $K_{j+1}=\{y:By=0,\ Dy\in K_j\}$. Each of these
+spaces lies inside the one before it. Also, if two successive spaces agree, then by the recurrence
+we get the same space at every later call. Since there can be at most $m=\dim Y$ strict decreases,
+we have $K_m=Y_0$ (Figure~\ref{fig:52-chain}).
 
-Write $D_1=D|_{Y_1}$ and $B_1=B|_{Y_1}$. If $Y_1=0$, then $C=0$,
-every delayed exit vanishes and we can take $F=0$. Otherwise $\dim Y_1>0$ and hence $m>0$.
-A unit vector $y\in Y_1$ must emit on at least one of its first $m$
-calls, since it lies outside $K_m$. Conservation of norm gives
+We write $D_1=D|_{Y_1}$ and $B_1=B|_{Y_1}$. If $Y_1=0$, then $C=0$, so every delayed exit vanishes
+and we can take $F=0$. Otherwise $\dim Y_1>0$, and hence $m>0$. A unit vector $y\in Y_1$ lies
+outside $K_m$, so it must emit on at least one of its first $m$ calls. Since the norm is conserved
+we get
 \[
   1-\|D_1^m y\|^2=\sum_{j=0}^{m-1}\|BD^j y\|^2>0.
 \]
-The unit sphere is compact, so even the largest remaining norm
-$q=\|D_1^m\|$ is less than one. After $k=pm+r$ calls, with $0\le r<m$,
-the first $p$ groups of $m$ calls leave norm at most $q^p$, and the
-last $r$ calls cannot increase it. This bounds $\|D_1^k\|$ by $q^p$.
+The unit sphere is compact, and so even the largest remaining norm $q=\|D_1^m\|$ is less than one.
+Now take $k=pm+r$ calls with $0\le r<m$. The first $p$ groups of $m$ calls leave norm at most $q^p$,
+and the last $r$ calls cannot increase it, which means that $\|D_1^k\|$ is bounded by $q^p$.
 
-By this bound the sum $F=\sum_{j\ge0}D_1^jC$ converges. Its first
-term is $C$ and the remaining terms sum to $D_1F$, so $F=C+D_1F$.
-Applying $B_1$ sends each return to its exit. These delayed exits
-are absolutely summable even with a polynomial weight in $j$.
-Adding the immediate exit gives $L=A+BF$. If two solutions differ by $w$, subtracting their wire equations gives
-$Dw=w$. On input $(0,w)$ the body therefore outputs $(Bw,w)$. Since
-the returning component has the full input norm, $Bw=0$ and the two
-solutions give the same external output.
+By this bound the sum $F=\sum_{j\ge0}D_1^jC$ converges. Its first term is $C$ and the remaining
+terms sum to $D_1F$, so $F=C+D_1F$. If we apply $B_1$, each return is sent to its exit, and these
+delayed exits are absolutely summable, even with a polynomial weight in $j$. When we add the
+immediate exit we get $L=A+BF$. Now suppose two solutions differ by $w$. If we subtract their wire
+equations we get $Dw=w$, so on input $(0,w)$ the body outputs $(Bw,w)$. Here the returning component
+already has the full norm of the input, so $Bw=0$, and the two solutions give the same external
+output.
 
-For the solution $Fu$, the body sends $(u,Fu)$ to $(Lu,Fu)$.
-Canceling $\|Fu\|^2$ from the two squared norms gives
-$\|Lu\|=\|u\|$. The external spaces have the same finite dimension
-because $U$ is unitary, so $L$ is onto as well.
+For the solution $Fu$, the body sends $(u,Fu)$ to $(Lu,Fu)$. If we cancel $\|Fu\|^2$ from the two
+squared norms we get $\|Lu\|=\|u\|$. Because $U$ is unitary, the two external spaces have the same
+finite dimension, and so $L$ is onto as well.
 
-To account for the probability, let $T_j=C^\dagger D^{\dagger
-j}D^jC$. On a unit input $u$, $\langle u,T_ju\rangle$ is the
-probability still inside after call $j+1$. The first call gives $x_0^\dagger x_0=I-T_0$. On later calls the weight that leaves
-is exactly the drop in the weight still inside, since
+It remains to account for the probability. Let $T_j=C^\dagger D^{\dagger j}D^jC$, so that on a unit
+input $u$ the number $\langle u,T_ju\rangle$ is the probability that is still inside after call
+$j+1$. The first call gives $x_0^\dagger x_0=I-T_0$. On the later calls, the weight that leaves is
+exactly the drop in the weight that is still inside, since
 \[
 x_{j+1}^\dagger x_{j+1} = C^\dagger D^{\dagger
 j}\underbrace{B^\dagger B}_{I-D^\dagger D}D^j C = T_j-T_{j+1}.
 \]
-Adding through exit $k$ gives $\sum_{j=0}^k x_j^\dagger x_j=I_X-T_k$.
-The residual term tends to zero by the decay just proved, giving
-total exit probability one even for a body with infinitely many
-possible exits.
+If we add these up through exit $k$ we get $\sum_{j=0}^k x_j^\dagger x_j=I_X-T_k$. By the decay that
+we just proved, the residual term tends to zero. So the total exit probability is one, even for a
+body that has infinitely many possible exits.
 \end{proof}
 
-A state can stay inside forever without being fixed. For example, if
-$Dv=-v$ then every call preserves its norm, so $Bv=0$. Only a nonzero state
-with $Dv=v$ makes $I-D$ singular at phase one.
+Note that a state can stay inside forever without being fixed. For example, if $Dv=-v$ then every
+call preserves its norm, and so $Bv=0$. It is only a nonzero state with $Dv=v$ that makes $I-D$
+singular at phase one.
 \subsection{Eliminating a return value}\label{app:elim}
-For a self-entry different from one, the single-port reduction is the scattering
+When the self-entry is different from one, the single-port reduction is the same as the scattering
 update~\cite[\S~4, Thm.~12]{GoughJames09Feedback}~\cite[App.~A, Eq.~(A1)]{Tezak12QHDL}.
 \begin{proof}[Proof of Proposition~\ref{prop:elim}]
 \setlength{\parindent}{\appendixindent}
-Choose the returning basis value $q$ we want to remove, and leave the
-other return wires open for this step. Write $Q=\C q$ and
-$Y_{\rm rest}=Y\cap Q^\perp$. The ports left open form
-$E_{\rm in}=X\oplus Y_{\rm rest}$ and $E_{\rm out}=X'\oplus Y_{\rm rest}$.
-In this order the body has matrix
+We choose the returning basis value $q$ that we want to remove, and for this step we leave the other
+return wires open. Let $Q=\C q$ and $Y_{\rm rest}=Y\cap Q^\perp$. Then the ports that are left open
+form $E_{\rm in}=X\oplus Y_{\rm rest}$ and $E_{\rm out}=X'\oplus Y_{\rm rest}$, and in this order
+the body has the matrix
 \[
  \begin{pmatrix}M&b_q\\c_q&d_q\end{pmatrix},\qquad
  M:E_{\rm in}\to E_{\rm out},\quad b_q:Q\to E_{\rm out},\quad
  c_q:E_{\rm in}\to Q,\quad d_q=D_{qq}.
 \]
-On input $w=(u,y_{\rm rest})$, the other ports send amplitude
-$c_qw=(Cu)_q+\sum_{r\ne q}D_{qr}y_r$ to $q$. If $\lambda$ comes
-back on $q$ itself, the same port receives a further $d_q\lambda$.
-Closing this one wire therefore asks us to solve
-$\lambda=c_qw+d_q\lambda$. The other ports receive $Mw+b_q\lambda$.
+On input $w=(u,y_{\rm rest})$, the other ports send the amplitude $c_qw=(Cu)_q+\sum_{r\ne
+q}D_{qr}y_r$ to $q$. If $\lambda$ comes back on $q$ itself, then the same port receives a further
+$d_q\lambda$. So to close this one wire we have to solve $\lambda=c_qw+d_q\lambda$, and the other
+ports then receive $Mw+b_q\lambda$.
 
-If $d_q\ne1$, substitution gives the new table
-$M+b_qc_q/(1-d_q)$, the Schur complement of $d_q-1$ in the
-matrix with blocks $M,b_q,c_q,d_q-1$. This division also works for a phase such as
-$-1$ or $i$. When $d_q=1$, that entry accounts for the whole squared norm of its
-row and column, so $c_q=b_q=0$. The wire equation reduces to
-$\lambda=\lambda$, and the other ports see $Mw$ for every choice of $\lambda$.
-In either case the new table is $\Tr^Q(U)$, which is unitary by
-Theorem~\ref{thm:total}.
+If $d_q\ne1$, then by substitution we get the new table $M+b_qc_q/(1-d_q)$, which is the Schur
+complement of $d_q-1$ in the matrix with blocks $M,b_q,c_q,d_q-1$. Note that this division also
+works when $d_q$ is a phase such as $-1$ or $i$. When $d_q=1$, that entry already accounts for the
+whole squared norm of its row and of its column, so $c_q=b_q=0$. In this case the wire equation
+reduces to $\lambda=\lambda$, and the other ports see $Mw$ whatever $\lambda$ we choose. In both
+cases the new table is $\Tr^Q(U)$, and it is unitary by Theorem~\ref{thm:total}.
 
 For \code{guardRound} there is only one returning value. Substituting
 $M=d_q=3/5$, $b_q=-4/5$ and $c_q=4/5$ gives the single coefficient
 $3/5-(4/5)^2/(1-3/5)=-1$ of the clause in Section~\ref{sec:eliminate}.
-In \code{flipRound}, the updated table still contains \code{back 1};
-its new self-entry $9/25$ is the $d_q$ for the next step
+In \code{flipRound}, the updated table still contains \code{back 1},
+whose new self-entry $9/25$ is the $d_q$ for the next step
 (Figure~\ref{fig:42-elim-flip}).
 
-A solution on all the wires restricts to a solution on the remaining
-wires by the substitution just made. Conversely, from a solution on
-those wires we recover $\lambda$ by the same division when $d_q\ne1$
-and may choose $\lambda=0$ when $d_q=1$, since $b_q=0$ and $c_q=0$. Thus each step preserves
-the external output. Each step also removes one basis value and uses
-only field operations with a nonzero divisor. In any order there are
-$|\mathcal B(c)|$ steps, ending with a table over the original field
-for the gate $L$. The same argument applies after putting a phase on
-the return wire, since the modified body is again unitary.
+By the substitution that we just made, a solution on all the wires restricts to a solution on the
+remaining wires. In the other direction, if we have a solution on those wires we recover $\lambda$
+by the same division when $d_q\ne1$, and when $d_q=1$ we can choose $\lambda=0$, since then $b_q=0$
+and $c_q=0$. This means that each step preserves the external output. Each step also removes one
+basis value, and it uses only field operations with a nonzero divisor. So in any order we need
+$|\mathcal B(c)|$ steps, and we end with a table over the original field for the gate $L$. The same
+argument still works after we put a phase on the return wire, because the modified body is again
+unitary.
 \end{proof}
 \paragraph{Closed sums for the running rotation.}
 In \code{guardRound}, $A=D=t=3/5$, $C=s=4/5$ and $B=-s$, so $x_0=t$
@@ -3461,6 +3525,11 @@ Call $n$ includes $n-1$ trips (Section~\ref{sec:light}), so the sums are
 empty for $n=1$. In Table~\ref{tab:rounds}, interference makes $|\ell_n|^2$
 fall and rise, while $p_n$ only adds nonnegative probabilities.
 \begin{table}[!htbp]\centering
+\caption{\code{guardRound} on $\ket*$. Coherent feedback adds
+exits, while guard measurement adds their squared magnitudes. A
+record keeps exit $x_{n-1}$ with label $n-1$. Only $p_n$ is a
+halting probability. Decimal entries are rounded to four
+places.}\label{tab:rounds}
 \small
 \begin{tabular}{c r r r r r}
 \toprule
@@ -3496,19 +3565,15 @@ call $n$ & \shortstack{emitted\\$x_{n-1}$}
 $n\to\infty$ & $0$ & $0$ & $-1$ & $1$ & $1$\\
 \bottomrule
 \end{tabular}
-\caption{\code{guardRound} on $\ket*$. Coherent feedback adds
-exits, while guard measurement adds their squared magnitudes. A
-record keeps exit $x_{n-1}$ with label $n-1$. Only $p_n$ is a
-halting probability; decimal entries are rounded to four
-places.}\label{tab:rounds}
 \end{table}
 \paragraph{A table and an unknown gate.}
 For a scalar rotation with cosine $-1\le t<1$, the trace is
 $t-(1-t^2)/(1-t)=-1$. At the identity rotation it is $+1$.
-With a bypass and a final Hadamard, the probability of reading $1$
-therefore jumps from one to zero at the identity. In a fixed circuit using finitely many calls to the supplied gate, each amplitude is a finite sum of products
-of gate entries, so the probability varies continuously with the rotation angle. If it gives probability $p$ at the identity, its error
-there is $p$ and its error on nearby rotations tends to $1-p$.
+So with a bypass and a final Hadamard, the probability of reading $1$ jumps from one to zero at the
+identity. Now consider a fixed circuit that uses finitely many calls to the supplied gate. Each of
+its amplitudes is a finite sum of products of gate entries, and so its probability varies
+continuously with the rotation angle. If the circuit gives probability $p$ at the identity, then its
+error there is $p$, and its error on nearby rotations tends to $1-p$.
 The worst-case error is therefore at least $\max(p,1-p)\ge1/2$.
 Given the clause table, elimination can test $t=1$ exactly~\cite[Remark~B.1]{FairbanksSelinger25Traces}.
 Section~\ref{sec:light} follows the light from its first trip around an empty ring.
@@ -3538,10 +3603,10 @@ $\widehat U_g=\sem{F_g}U\sem{F_g}^{-1}$. With a counter,
 $F_{K,g}=d_K^{-1};(I_{[K]}\otimes F_g)$ puts counter, guard and data
 in that order. Its inverse restores the two ports.
 
-On the first call, $(\ket0\otimes u,0)$ has a prepared counter and no
-returning amplitude. The outputs are $\ket0\otimes Au$ and
-$\ket{1\bmod K}\otimes Cu$. Figure~\ref{fig:observe-circuit} shows how the
-same outgoing guard controls a count or a fresh record.
+On the first call the input is $(\ket0\otimes u,0)$, which has a prepared counter and no returning
+amplitude, and the outputs are $\ket0\otimes Au$ and $\ket{1\bmod K}\otimes Cu$. In
+Figure~\ref{fig:observe-circuit} we show how the same outgoing guard can control either a count or a
+fresh record.
 \begin{programfigure}
 \begin{minipage}[t]{.48\linewidth}\centering
 {\small\sffamily Keep the count modulo $K$}\par\medskip
@@ -3582,22 +3647,20 @@ discarded.}
 \end{programfigure}
 
 \paragraph{From a finite counter to the exact count.}
-Give each return count its own basis state in $H_{\rm rec}=\ell^2(\N)$.
-With the counter first, $Ru=\sum_k\ket k\otimes x_ku$ has squared norm
-$\sum_k\|x_ku\|^2=\|u\|^2$. For \code{guardRound} on $\ket*$ the data
-factor is always $\ket*$, and the count state is
-$\xi_{\rm rot}=t\ket0-s^2\sum_{k\ge1}t^{k-1}\ket k$, with
-$t=3/5$ and $s=4/5$. Section~\ref{sec:agreement} factors out
-$L\ket*=-\ket*$, so its count vector is $-\xi_{\rm rot}$.
-In the bypass experiment we factor out $\ket1$ on the rotating path, so its count state is $\xi_{\rm rot}$.
+We give each return count its own basis state in $H_{\rm rec}=\ell^2(\N)$. If we write the counter
+first, then $Ru=\sum_k\ket k\otimes x_ku$, and its squared norm is $\sum_k\|x_ku\|^2=\|u\|^2$. For
+\code{guardRound} on $\ket*$ the data factor is always $\ket*$, and the count state is $\xi_{\rm
+rot}=t\ket0-s^2\sum_{k\ge1}t^{k-1}\ket k$, where $t=3/5$ and $s=4/5$. In Section~\ref{sec:agreement}
+we factor out $L\ket*=-\ket*$, and so the count vector there is $-\xi_{\rm rot}$. In the bypass
+experiment we instead factor out $\ket1$ on the rotating path, so there the count state is $\xi_{\rm
+rot}$.
 
-In \code{bypassRound}, the bypass exits at once, so $R\ket0=\ket0\otimes\ket0$, while $R\ket1=\xi_{\rm rot}\otimes\ket1$.
-Only the rotating arm has a nonzero $\ket1$ count amplitude, so $R\ket+$ is entangled.
-With a $K$-state counter, the rotating arm's amplitude at label zero is
-$g_0=t-s^2t^{K-1}/(1-t^K)$, since all positive multiples of $K$ reach
-that label. The bypass keeps $\ket0$, so $g_0$ is the overlap of
-the two unit count states. At output $1$ the final Hadamard gives
-half their difference. Its squared norm is $(2-2g_0)/4=(1-g_0)/2$.
+In \code{bypassRound} the bypass exits at once, so $R\ket0=\ket0\otimes\ket0$, whereas
+$R\ket1=\xi_{\rm rot}\otimes\ket1$. Only the rotating arm has a nonzero count amplitude at $\ket1$,
+and so $R\ket+$ is entangled. Now take a counter with $K$ states. Since all positive multiples of
+$K$ reach the label zero, the amplitude of the rotating arm at that label is
+$g_0=t-s^2t^{K-1}/(1-t^K)$. The bypass keeps $\ket0$, which means that $g_0$ is the overlap of the
+two unit count states. At output $1$ the final Hadamard gives half of their difference. Its squared norm is $(2-2g_0)/4=(1-g_0)/2$.
 For $t=3/5$ this gives one at $K=1$ and $1/2$ at $K=2$. Since $g_0<t$ and $g_0\to t$, it approaches the measured value $(1-t)/2=1/5$ from above.
 
 Projecting the counter onto $K^{-1/2}\sum_{j<K}\ket j$ gives
@@ -3616,11 +3679,11 @@ term until a label wraps. Their difference is bounded by the remaining exits.
 For $k\ge K$ the two labels are orthogonal unit vectors, at distance
 $\sqrt2$. Theorem~\ref{thm:total} gives absolute convergence, so this tail tends to zero.
 
-Square summability alone gives no such control over folding. For example, a
-record with amplitude $1/\sqrt n$ at each of $0,K,\ldots,(n-1)K$ has norm one,
-but folding modulo $K$ adds all $n$ amplitudes at zero and gives $\sqrt n\ket0$.
-Summing at phase one likewise gives $\sqrt n$. As $n$ grows, this shows why
-neither operation is bounded on the whole record space $\ell^2$.
+Square summability alone gives no such control over folding. For example, take a record with
+amplitude $1/\sqrt n$ at each of $0,K,\ldots,(n-1)K$. It has norm one, but when we fold it modulo
+$K$ all $n$ amplitudes are added at zero and we get $\sqrt n\ket0$. If we sum at phase one we also
+get $\sqrt n$. Since $n$ can be as large as we like, neither operation is bounded on the whole
+record space $\ell^2$.
 
 The exact count can also be written as a sequence of guard outcomes. In
 Ying's free coin histories, $k$ returns followed by an exit give the word
@@ -3638,10 +3701,9 @@ A clock can also keep the count. One tick of delay per return puts
 $x_0u,x_1u,\ldots$ in consecutive, orthogonal output slots~\cite[\S~3.4]{AndresMartinez22Thesis}.
 At a common observation time, a shared sequence of post-halt ancilla states
 can likewise distinguish halt times. Branch-dependent sequences can let those
-histories interfere again~\cite{LindenPopescu98Halting}. For an exact record,
-the labels must still be orthogonal when observed. In the ring, a short pulse
-separates the exits in time, while steady light at one frequency brings them
-to the same mode (Appendix~\ref{sec:ring}).
+histories interfere again~\cite{LindenPopescu98Halting}. To have an exact record, the labels must still be orthogonal at the time when they are observed. In
+the ring, a short pulse separates the exits in time, whereas steady light at one frequency brings
+all of them to the same mode (Appendix~\ref{sec:ring}).
 
 \paragraph{What remains after hiding the count.}
 For an input of the form $\ket u\bra v$, tracing the exact record
@@ -3698,63 +3760,58 @@ $\iota_X^\dagger U((I-P)U)^{n-1}\iota_X=x_{n-1}:X\to X$. Thus the
 monitored-return count includes the initial call and is one more than
 our number of returns~\cite[\S~2]{Bourgain14Subspace}.
 
-To see where the least fixed point enters, consider the state $\sigma$
-just before the test. The exit contributes $P\sigma P$. On a return,
-the next call prepares $V\sigma V^\dagger$ for another test, where
-$V=U(I-P)$. Thus Ying's unfolding sends a map $G$ to
+To see where the least fixed point comes in, let us look at the state $\sigma$ just before the test.
+The exit contributes $P\sigma P$. If there is a return, then the next call prepares $V\sigma
+V^\dagger$ for another test, where $V=U(I-P)$. Thus Ying's unfolding sends a map $G$ to
 $\sigma\mapsto P\sigma P+G(V\sigma V^\dagger)$~\cite[arXiv v1, Prop.~5.1(6), Cor.~5.1]{Ying11Hoare}.
 
 Starting from zero, $n$ unfoldings give the first $n$ exits,
 $\sum_{j=0}^{n-1}PV^j\sigma(V^j)^\dagger P$. For positive $\sigma$
 each new exit adds a positive operator. Since $V^\dagger V=I-P$,
 their total trace is $\tr\sigma-\tr(V^n\sigma(V^n)^\dagger)$.
-The partial sums are thus increasing with bounded trace, so they
-converge in finite dimension. Passing to the limit in the recurrence
-gives a solution. It is the least one because any positive solution
-bounds the initial zero and, by order preservation at each unfolding,
-every partial sum. Starting with
+So the partial sums are increasing and their trace is bounded, and in finite dimension this means
+that they converge. If we pass to the limit in the recurrence we get a solution. It is the least
+solution, because any positive solution is above the initial zero and, since each unfolding
+preserves the order, it is also above every partial sum. Starting with
 $U\iota_X\rho\iota_X^\dagger U^\dagger$ and reading the external
-block gives $\sum_k x_k\rho x_k^\dagger=\meas(\rho)$. In quantum Hoare logic the output trace accounts for termination~\cite{Ying11Hoare}. Here $\sum_k x_k^\dagger x_k=I$ gives termination with probability one, while Theorem~\ref{thm:axis} decides the further question of which data the loop returns.
+block gives $\sum_k x_k\rho x_k^\dagger=\meas(\rho)$. In quantum Hoare logic the output trace accounts for termination~\cite{Ying11Hoare}. In our case $\sum_k x_k^\dagger x_k=I$ gives termination with probability one, and
+Theorem~\ref{thm:axis} then answers the further question of which data the loop returns.
 \section{Agreement and replacement}\label{app:axis}
 \begin{proof}[Proof of Theorem~\ref{thm:axis}]
 \setlength{\parindent}{\appendixindent}
-Suppose the measured and coherent loops give the same channel. On a
-unit input $u$ the coherent loop returns $Lu$, so a test for any unit
-vector $w$ orthogonal to $Lu$ has probability zero. The same test on the
-measured loop gives $\sum_k|\langle w,x_ku\rangle|^2$. For this sum to
-vanish, each term must vanish. Thus every $x_ku$ lies along $Lu$.
+Suppose that the measured loop and the coherent loop give the same channel. On a unit input $u$ the
+coherent loop returns $Lu$, so if we test for any unit vector $w$ orthogonal to $Lu$ the probability
+is zero. On the measured loop the same test gives $\sum_k|\langle w,x_ku\rangle|^2$. This sum can
+vanish only if each of its terms vanishes, and therefore every $x_ku$ lies along $Lu$.
 
-So far the multiplier could depend on the input. For a fixed exit $k$,
-put $V=L^\dagger x_k$, so that $Vu$ lies along $u$ for every $u$.
-In particular, $Ve_i=\lambda_i e_i$ on each basis vector. On $e_i+e_j$ this gives
+So far the multiplier could still depend on the input. To rule this out we fix an exit $k$ and put
+$V=L^\dagger x_k$, so that $Vu$ lies along $u$ for every $u$. In particular we have $Ve_i=\lambda_i
+e_i$ on each basis vector, and on $e_i+e_j$ we get
 \[
  V(e_i+e_j)=\lambda_i e_i+\lambda_j e_j
            =\lambda_{ij}(e_i+e_j).
 \]
-Comparing the two coordinates gives $\lambda_i=\lambda_j$.
-Thus $V=b_k I$ and $x_k=b_kL$ for one scalar $b_k$ on the whole
-input space. In dimension one there is only one coefficient to begin with.
+If we compare the two coordinates we get $\lambda_i=\lambda_j$. So $V=b_k I$ and $x_k=b_kL$, with
+one scalar $b_k$ for the whole input space. In dimension one there is just one coefficient to begin
+with.
 
-What stays in the count register now follows from the two ways of
-summing exits. Since $\sum_k x_k=L\ne0$, absolute convergence gives
-$\sum_k b_k=1$. Since $\sum_k x_k^\dagger x_k=I$, we also have
-$\sum_k|b_k|^2=1$. The exact counter therefore returns a unit vector
-$\xi=\sum_k b_k\ket k$, the same for every input, and $Ru=\xi\otimes Lu$.
-Conversely, discarding such a factor gives $\chan L$. Taking the $k$th coordinate recovers $x_k=\langle k|\xi\rangle L$ for every exit.
+We can now say what stays in the count register, using the two ways in which we sum the exits. Since
+$\sum_k x_k=L\ne0$, absolute convergence gives $\sum_k b_k=1$. Since $\sum_k x_k^\dagger x_k=I$, we
+also have $\sum_k|b_k|^2=1$. The exact counter therefore returns a unit vector $\xi=\sum_k b_k\ket
+k$, the same for every input, and $Ru=\xi\otimes Lu$. In the other direction, if the record has such
+a factor and we discard it we get $\chan L$, and from the $k$th coordinate we recover $x_k=\langle
+k|\xi\rangle L$ for every exit.
 
-It remains to decide this condition from finitely many exits.
-The immediate exit is $x_0=A$. For $m=\dim Y>0$, the next $m$ exits
-are $BC,BDC,\ldots,BD^{m-1}C$. By Cayley--Hamilton, $D^m$ is a
-linear combination of $I,D,\ldots,D^{m-1}$, and multiplying by $D$
-gives the same recurrence for all higher powers. Hence every later
-exit lies in the span of those $m$ delayed exits. When $m=0$, only
-the immediate exit can be nonzero.
+What is left is to decide this condition by looking at finitely many exits. The immediate exit is
+$x_0=A$. For $m=\dim Y>0$, the next $m$ exits are $BC,BDC,\ldots,BD^{m-1}C$. By Cayley--Hamilton,
+$D^m$ is a linear combination of $I,D,\ldots,D^{m-1}$, and if we multiply by $D$ we get the same
+recurrence for all the higher powers. So every later exit lies in the span of those $m$ delayed
+exits. When $m=0$, the immediate exit is the only one that can be nonzero.
 
-The span of $x_0,\ldots,x_m$ thus contains every exit and, being
-finite-dimensional, also their sum $L$. On a nonzero input space
-$L$ is nonzero. If this span has dimension at most one, it must be
-the line through $L$, so every $x_k$ is a multiple of $L$.
-Conversely, multiples of $L$ pass the finite test.
+So the span of $x_0,\ldots,x_m$ contains every exit, and since it is finite-dimensional it also
+contains their sum $L$. On a nonzero input space $L$ is nonzero. So if this span has dimension at
+most one, it has to be the line through $L$, and then every $x_k$ is a multiple of $L$. In the other
+direction, multiples of $L$ pass the finite test.
 \end{proof}
 The dense cost in Section~\ref{sec:agreement} follows by forming $BW$ and updating $W$ to $DW$ for each of the $m$ delayed exits.
 
@@ -3775,25 +3832,23 @@ block survives as $j$ grows, and $B$ kills that block. Thus
 $\chan A+\chan B\,S$ is independent of the free coordinates. The solve uses
 $O(m^6+m^4n^2)$ field operations before forming its $n^2$-by-$n^2$ output.
 
-The span test needs only the first nonzero exit $P$ and its scalar multiples.
-Its normalization also stays in the coefficient field $\mathbb F$: the entries
-of $U^\dagger=U^{-1}$ lie in $\mathbb F$, so the conjugates of the entries of
-$P$ do too. Thus the squared column norm $q=(P^\dagger P)_{11}$ belongs to
-$\mathbb F$.
+For the span test we only need the first nonzero exit $P$ and its scalar multiples. Its
+normalization also stays in the coefficient field $\mathbb F$. To see this, note that the entries of
+$U^\dagger=U^{-1}$ lie in $\mathbb F$, and so the conjugates of the entries of $P$ lie in $\mathbb
+F$ as well. This means that the squared column norm $q=(P^\dagger P)_{11}$ belongs to $\mathbb F$.
 
-For two loops with separate exact counts, forgetting both records
-composes their measured channels. With one shared exact count, exits
-with the same total add before we forget it, so we apply the formula to
-the combined body of Section~\ref{sec:family}. Comparing these channels
-on matrix units decides whether sharing changes the data.
+Suppose we have two loops, each with its own exact count. If we forget both records, we get the
+composition of their measured channels. If instead they share one exact count, then the exits with
+the same total are added before we forget it, and so we apply the formula to the combined body of
+Section~\ref{sec:family}. To decide whether sharing changes the data, we compare these two channels
+on matrix units.
 
-The bypass shows why we test proportionality exactly.
-As $t$ approaches one from below, $x_1=-(1-t^2)\ket1\bra1$ tends to zero.
-The delayed terms sum to $-(1-t^2)/(1-t)=-(1+t)$ on that branch,
-so the coherent caller still reads $1$ with certainty, while measuring
-the guard gives $1$ with probability $(1-t)/2$. As that probability tends
-to zero, rounding $x_1$ to a zero multiple of $x_0$ would accept a change
-the caller can almost certainly detect.
+We can see from the bypass why the test for proportionality has to be exact. As $t$ approaches one
+from below, $x_1=-(1-t^2)\ket1\bra1$ tends to zero. But the delayed terms sum to
+$-(1-t^2)/(1-t)=-(1+t)$ on that branch, so the coherent caller still reads $1$ with certainty,
+whereas if we measure the guard we get $1$ with probability $(1-t)/2$, which tends to zero. So if we
+rounded $x_1$ to a zero multiple of $x_0$, we would accept a change that the caller can almost
+certainly detect.
 
 \paragraph{Channel contexts.}
 Fix the hole type $a\rightsquigarrow b$ and abbreviate it by
@@ -3828,8 +3883,8 @@ The rules for the hole, sequence and tensor are
 For a finite instrument $(\Psi_j:c\to c_j)_{j\in J}$, meaning
 $\Psi_j:\operatorname{End}(\sem c)\to\operatorname{End}(\sem{c_j})$,
 the maps are completely positive and their output traces sum to the
-input trace. Placing each output in its summand of $\bigoplus_j\sem{c_j}$
-gives an instrument with a common output space. Its case rule is
+input trace. If we place each output in its own summand of $\bigoplus_j\sem{c_j}$, we get an instrument with a
+common output space, and its case rule is
 \[
  \frac{i\in J\quad\mathcal H\vdash\mathcal C:c_i\rightsquigarrow
  d\quad
@@ -3837,62 +3892,55 @@ h_j:c_j\rightsquigarrow d\ (j\ne i)}
       {\mathcal H\vdash\mathsf{case}\bigl(\Psi_i;\mathcal C,
 (\Psi_j;h_j)_{j\ne i}\bigr):c\rightsquigarrow d}.
 \]
-Plugging $h$ into the hole interprets sequencing by channel
-composition and tensor by the tensor product of channels. The case
+When we plug $h$ into the hole, sequencing is interpreted by the composition of channels and tensor
+by their tensor product. The case
 denotes
 $\sem{\mathcal C[h]}\circ\Psi_i+\sum_{j\ne i}\sem{h_j}\circ\Psi_j$.
-Thus exactly one syntactic occurrence depends on the hole, and each
-branch continuation has the channel type stated by the rules. To retain the outcome,
-let branch $j$ embed its output in the $j$th summand of a common tagged output.
-A caller with finitely many occurrences can replace them one at a time because fixing
-the others leaves one of the single-hole contexts above. The hole accepts a
-channel, so coherent control of a chosen implementing iso is outside this grammar.
+So exactly one syntactic occurrence depends on the hole, and each branch continuation has the
+channel type that the rules state. If we want to retain the outcome, we let branch $j$ embed its
+output in the $j$th summand of a common tagged output. A caller that has finitely many occurrences
+can replace them one at a time, because when we fix the others we are left with one of the
+single-hole contexts above. Note that the hole accepts a channel, and so coherent control of a
+chosen implementing iso is outside this grammar.
 
 \begin{proof}[Proof of Corollary~\ref{cor:replace}]
 \setlength{\parindent}{\appendixindent}
-Discarding the exact count removes every term with two different
-labels and leaves $\sum_k x_k\rho x_k^\dagger=\meas(\rho)$. With a
-finite counter, exits whose counts agree modulo $K$ carry the same
-label. Under the agreement condition, each contributes $b_kLu$.
-Factoring out the common data vector gives $R_Ku=\xi_K\otimes Lu$,
-where $\xi_K=\sum_k b_k\ket{k\bmod K}$. For any unit input $u$, both $R_Ku$
-and $Lu$ have norm one, so $\xi_K$ does too. Discarding it gives
-$\chan L$. If $X=0$, then $X'=0$ and there is only one channel to compare.
+If we discard the exact count, every term with two different labels is removed, and what is left is
+$\sum_k x_k\rho x_k^\dagger=\meas(\rho)$. With a finite counter, the exits whose counts agree modulo
+$K$ carry the same label. Under the agreement condition each of them contributes $b_kLu$, so we can
+factor out the common data vector and get $R_Ku=\xi_K\otimes Lu$, where $\xi_K=\sum_k b_k\ket{k\bmod
+K}$. For any unit input $u$, both $R_Ku$ and $Lu$ have norm one, and therefore so does $\xi_K$. If
+we discard it we get $\chan L$. Finally, if $X=0$ then $X'=0$, and there is only one channel to
+compare.
 
-Equal channels still agree when the caller keeps a finite reference:
-elementary tensor operators span the joint matrix algebra. They also
-agree after composition with a fixed channel or discard. In a case
-expression we can substitute equal channels on the unnormalized state
-of each outcome, then add the outputs if the caller forgets the outcome.
-Induction on the context now gives the same observations for both loops.
+Equal channels still agree when the caller keeps a finite reference, because the elementary tensor
+operators span the joint matrix algebra. They also agree after we compose them with a fixed channel
+or with a discard. In a case expression we can substitute equal channels on the unnormalized state
+of each outcome, and then add the outputs if the caller forgets the outcome. So by induction on the
+context, both loops give the same observations.
 
-For the converse we exhibit tests available to the caller. On either
-space we can prepare basis states and, for each pair $r,s$, the states
-$(3\ket r+4\ket s)/5$ and $(3\ket r+4i\ket s)/5$. Their projectors,
-together with the basis projectors, span the matrix algebra: the two
-superpositions supply the real and imaginary off-diagonal parts.
-Thus if the channels differ, one of these inputs gives different
-outputs. A basis measurement detects a difference on the diagonal.
-If the diagonals agree, projecting onto one of the two superpositions
-detects a nonzero real or imaginary part. Each preparation and test
-needs only a basis state or measurement and a two-level unitary over
-$\mathbb Q(i)$. The finite-counter converse follows from the residue-span
+For the converse we have to exhibit tests that are available to the caller. On either space we can
+prepare the basis states and also, for each pair $r,s$, the states $(3\ket r+4\ket s)/5$ and $(3\ket
+r+4i\ket s)/5$. Their projectors together with the basis projectors span the matrix algebra, because
+the two superpositions supply the real and the imaginary off-diagonal parts. So if the channels
+differ, one of these inputs gives different outputs. If the outputs differ on the diagonal, a basis
+measurement detects it. If the diagonals agree, then projecting onto one of the two superpositions
+detects a nonzero real or imaginary part. Each of these preparations and tests needs only a basis
+state or a basis measurement and a two-level unitary over $\mathbb Q(i)$. The finite-counter converse follows from the residue-span
 calculation under \hyperref[app:counter-size]{How large a counter suffices} below.
 \end{proof}
 
-Section~\ref{sec:agreement} claims that replacement beside an identity bypass
-is safe exactly when every external input exits at once. To see why, let the
-bypass carry a nonzero space $Z$. The first exit is $I_Z\oplus A$, whereas
-each later exit $0\oplus x_k$ vanishes on $Z$. The only scalar multiple of the
-first exit that does so is zero, so the exits span a line only if every delayed
-exit vanishes. Exit completeness then
-gives $A^\dagger A=I$, so $A^\dagger A+C^\dagger C=I$ forces $C=0$.
-Conversely, when $C=0$ no external input reaches the return wire, even if the
-body has an isolated return port.
+In Section~\ref{sec:agreement} we claim that replacement beside an identity bypass is safe exactly
+when every external input exits at once. To see why, suppose the bypass carries a nonzero space $Z$.
+Then the first exit is $I_Z\oplus A$, whereas each later exit $0\oplus x_k$ vanishes on $Z$. The
+only scalar multiple of the first exit that vanishes on $Z$ is zero, and so the exits can span a
+line only if every delayed exit vanishes. In that case exit completeness gives $A^\dagger A=I$, and
+then $A^\dagger A+C^\dagger C=I$ forces $C=0$. In the other direction, when $C=0$ no external input
+reaches the return wire, even if the body has an isolated return port.
 
-A caller who acts only on the data gets the same result whether it discards
-the count before or after that action. Let $H$ hold the count and $\tau$ be its
-joint state with the data. For each Kraus operator $T$ of a branch on the data,
+If a caller acts only on the data, it gets the same result whether it discards the count before that
+action or after it. To see this, let $H$ hold the count and let $\tau$ be its joint state with the
+data. For each Kraus operator $T$ of a branch on the data,
 $\tr_H((I_H\otimes T)\tau(I_H\otimes T)^\dagger)=T(\tr_H\tau)T^\dagger$.
 Summing over the branch's Kraus operators gives the same unnormalized output,
 and hence the same branch probability, in either order.
@@ -3923,16 +3971,21 @@ $\begin{array}{lrrl@{\qquad}lrrl}
 \end{minipage}\par
 
 \paragraph{What a reset changes.}\label{app:retry}
-Paetznick and Svore's Figure~9 starts the ancilla at zero. On success, outcome zero applies $V_3=(I+2iZ)/\sqrt5$ with probability $5/8$. Failure leaves the data unchanged, so preparing zero repeats the same attempt~\cite[Fig.~9]{PaetznickSvore14RUS}. Feeding the failed guard straight back gives a different program. In the circuit matrix, $A$ is proportional to $V_3$ and $C=\gamma I$, $|\gamma|^2=3/8$. The controlled signs and final data $Z$ preserve each data basis value $d$,
-leaving a two-dimensional ancilla matrix $U_d$. Its five Hadamards contribute
-$-1$ to the determinant and the three $T$ gates and one $T^\dagger$ contribute
-$i$. The two controlled signs have product determinant one, as does the final
+The circuit in Figure~9 of Paetznick and Svore starts the ancilla at zero. On success, which is
+outcome zero, it applies $V_3=(I+2iZ)/\sqrt5$, and this happens with probability $5/8$. A failure
+leaves the data unchanged, so if we prepare zero again we repeat the same
+attempt~\cite[Fig.~9]{PaetznickSvore14RUS}. If we instead feed the failed guard straight back, we
+get a different program. In the circuit matrix, $A$ is proportional to $V_3$ and $C=\gamma I$ with
+$|\gamma|^2=3/8$. The controlled signs and the final $Z$ on the data preserve each data basis value
+$d$, so for each $d$ we are left with a two-dimensional ancilla matrix $U_d$. Its five Hadamards
+contribute $-1$ to the determinant, and the three $T$ gates and one $T^\dagger$ contribute $i$. The two controlled signs have product determinant one, as does the final
 data phase $(-1)^dI_2$, so $\det U_d=-i$ for both values. The unitary cofactor
-identity $(U_d)_{12}=-\det(U_d)\overline{(U_d)_{21}}$ now gives $B=i\,\bar\gamma I$. The immediate exit $A$ and the next exit $BC=(3i/8)I$ already span two directions.
+identity $(U_d)_{12}=-\det(U_d)\overline{(U_d)_{21}}$ now gives $B=i\,\bar\gamma I$. So the immediate exit $A$ and the next exit $BC=(3i/8)I$ already span two directions.
 
 \paragraph{How large a counter suffices.}\label{app:counter-size}
-For $K>d=\dim Y_1$, grouping exits by their count modulo $K$ preserves their span. If $d=0$ there is only the immediate exit. Otherwise $D_1^k\to0$, so $I-D_1^K$ has a geometric-series inverse.
-Put $h_j=B_1D_1^j(I-D_1^K)^{-1}C$. Expanding the inverse groups delayed exits $K$ apart: $G_r=h_{r-1}$ for $1\le r<K$, while $G_0=A+h_{K-1}$ also contains the immediate exit.
+For $K>d=\dim Y_1$, if we group the exits by their count modulo $K$ their span stays the same. If $d=0$ there is only the immediate exit. Otherwise $D_1^k\to0$, so $I-D_1^K$ has a geometric-series inverse.
+Put $h_j=B_1D_1^j(I-D_1^K)^{-1}C$. When we expand the inverse, the delayed exits that are $K$ apart are grouped together, so
+$G_r=h_{r-1}$ for $1\le r<K$, whereas $G_0=A+h_{K-1}$ also contains the immediate exit.
 
 Only $G_0$ mixes a delayed group with $A$. Since $K-1\ge d$, the first
 $d$ groups $h_0,\ldots,h_{d-1}$ occur alone as $G_1,\ldots,G_d$.
@@ -3967,7 +4020,7 @@ Thus $F_z=\sum_{k\ge0}z^kD_1^k C=(I-zD_1)^{-1}C$ even when $I-zD$ is singular.
 
 \par\begin{figure}[!htbp]\centering
 \begin{minipage}{.39\linewidth}\centering
-\includegraphics{figures/75-phased-sheet.pdf}
+\includegraphics[alt={The phase-marked return loop. Each return adds a factor z.}]{figures/75-phased-sheet.pdf}
 \end{minipage}\hfill
 \begin{minipage}{.58\linewidth}\centering
 \begin{tikzpicture}[x=1.55cm,y=.59cm,every node/.style={inner
@@ -4078,13 +4131,10 @@ On a nonempty external type, the phase family also characterizes
 agreement. If $x_k=b_kL$ for every exit, then
 $\Theta(z)=f(z)L$ with $f(z)=\sum_k b_kz^k$. For $|z|=1$ the marked
 body is unitary, so its trace $\Theta(z)$ preserves the norm of any
-unit input. Since $L$ does too, $|f(z)|=1$. This scalar phase cancels
-in the data channel. Conversely, if those channels are
-all equal, they equal $\chan L$ because $\Theta(1)=L$. Their average
-is $\meas$ by~\eqref{eq:haar}, so
-$\meas=\chan L$.
-Thus agreement says exactly when changing the return phase leaves the
-data channel unchanged.
+unit input. The same is true of $L$, and so $|f(z)|=1$. This scalar phase cancels in the data channel. In the
+other direction, suppose those channels are all equal. Then they are equal to $\chan L$, because
+$\Theta(1)=L$. By~\eqref{eq:haar} their average is $\meas$, and so $\meas=\chan L$. This means that
+agreement holds exactly when changing the return phase leaves the data channel unchanged.
 
 \setcounter{topnumber}{6}
 \setcounter{bottomnumber}{5}
@@ -4101,8 +4151,7 @@ $f(z)=(t-z)/(1-tz)$, $t=3/5$ and $s=4/5$. To read its columns, let $u$ enter
 the first rotation and $y_1,y_2$ enter the two return ports. The first
 rotation sends $tu-sy_1$ into the second. The external output is therefore
 $t(tu-sy_1)-sy_2$, and the two return outputs are $su+ty_1$ and
-$s(tu-sy_1)+ty_2$. Reading off the coefficients of $u,y_1,y_2$ in turn
-gives the three clauses.
+$s(tu-sy_1)+ty_2$. If we read off the coefficients of $u,y_1,y_2$ in turn we get the three clauses.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 round twoSections : Unit + Qubit = {
@@ -4114,26 +4163,23 @@ round twoSections : Unit + Qubit = {
 trace twoSections on unit
 \end{lstlisting}
 \end{minipage}\par
-With no added phase the two sign changes cancel, so the program returns
-$\ket*$ with amplitude $f(1)^2=(-1)^2=1$. Changing the phase to $-1$
-reverses the sign of every odd exit, yet the amplitude is still
-$f(-1)^2=1^2=1$. The odd exits must therefore sum to zero and the even exits
-to one, so a period-two counter reads $0$ with certainty.
+When there is no added phase the two sign changes cancel, so the program returns $\ket*$ with
+amplitude $f(1)^2=(-1)^2=1$. If we change the phase to $-1$, the sign of every odd exit is reversed,
+and yet the amplitude is still $f(-1)^2=1^2=1$. This is possible only if the odd exits sum to zero
+and the even exits sum to one, which means that a counter of period two reads $0$ with certainty.
 
-\textit{Shared and separate counts.} Measuring each loop can reveal a distinction that the total alone misses.
-For example, let the first body send $\ket0$ straight through and delay $\ket1$ by
-one return. Let the second do the reverse, with unit amplitude on each path. On input
-$\ket+$, separate counters leave the joint state
-$(\ket{0,1}\otimes\ket0+\ket{1,0}\otimes\ket1)/\sqrt2$.
-The two records are orthogonal, so tracing them out leaves $I/2$.
-A shared counter carries $\ket1$ on both paths, giving
-$\ket1\otimes\ket+$. In the combined body the only nonzero exit map is
-therefore $x_1=I$, and measuring its outer tag also preserves $\ket+$.
+\textit{Shared and separate counts.} If we measure each loop on its own, we can reveal a distinction
+that the total alone misses. For example, let the first body send $\ket0$ straight through and delay
+$\ket1$ by one return, and let the second body do the reverse, with unit amplitude on each path. On
+input $\ket+$, separate counters leave the joint state
+$(\ket{0,1}\otimes\ket0+\ket{1,0}\otimes\ket1)/\sqrt2$. Here the two records are orthogonal, so when
+we trace them out we are left with $I/2$. A shared counter, on the other hand, carries $\ket1$ on
+both paths, and we get $\ket1\otimes\ket+$. So in the combined body the only nonzero exit map is
+$x_1=I$, and measuring its outer tag also preserves $\ket+$.
 
 \subsection{A flip on every call}\label{app:flip}
-In \code{flipRound}, each call rotates the guard by $R_\theta$ and
-flips the data qubit. Both clauses therefore call \code{X} before
-forming their two outputs.
+In \code{flipRound}, each call rotates the guard by $R_\theta$ and also flips the data qubit. So
+both clauses call \code{X} before they form their two outputs.
 \par\noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 X :: Qubit <-> Qubit
@@ -4145,19 +4191,18 @@ round flipRound : Qubit + Qubit = {
 }
 \end{lstlisting}
 \end{minipage}\par
-Write $\ket{gd}$ with guard $g$ first ($0$ for \kw{exit}, $1$ for \kw{back}). On \code{exit 0}, the first clause binds $x=0$ and the call to \code{X} gives $y=1$. Of its two
-outputs, only $(4/5)\ket{11}$ reaches the second call. This time the
-\kw{back} clause flips the data to $0$, so the part that leaves has
-amplitude $(4/5)(-4/5)=-16/25$. The returning part is $(12/25)\ket{10}$, so a third call emits
-$-(48/125)\ket{01}$ and sends $(36/125)\ket{11}$ back.
+We write $\ket{gd}$ with the guard $g$ first ($0$ for \kw{exit}, $1$ for \kw{back}). On \code{exit
+0}, the first clause binds $x=0$ and the call to \code{X} gives $y=1$. Of its two outputs, only
+$(4/5)\ket{11}$ reaches the second call. This time it is the \kw{back} clause that flips the data to
+$0$, and the part that leaves has amplitude $(4/5)(-4/5)=-16/25$. The part that returns is
+$(12/25)\ket{10}$, so a third call emits $-(48/125)\ket{01}$ and sends $(36/125)\ket{11}$ back.
 With the guard first, the open matrix is $R_\theta\otimes\mathsf X$.
 
 {\renewcommand{\picdir}{figures}\setkeys{Gin}{width=.97\linewidth}\pic
 {05-flip-walk}{On input $\ket0$,
 the left panel adds one exit amplitude per call, starting with call one.
 The bars at right give the exit probabilities by number of returns,
-starting at zero for the first call. Panel (c) tracks the probability still inside after
-each call.}{The amplitude path approaches minus the
+starting at zero for the first call. Panel (c) shows how much probability is still inside after each call.}{The amplitude path approaches minus the
 input. The probability bars are nonnegative and the remaining weight
 decreases at every round.}}
 
@@ -4166,9 +4211,8 @@ decreases at every round.}}
 Put $t=3/5$ and $s=4/5$. The two clauses of \code{flipRound} give
 $A=t\mathsf X$, $C=s\mathsf X$ on entry and $B=-s\mathsf X$,
 $D=t\mathsf X$ on return. Hence $x_0=t\mathsf X$ and $x_1=BC=-s^2 I$.
-The data flips twice before that second exit. In general
-$x_{k+1}=-s^2t^k\mathsf X^{k+2}$. Grouping equal data gates gives two
-ordinary geometric series,
+Note that the data flips twice before that second exit. In general we have $x_{k+1}=-s^2t^k\mathsf
+X^{k+2}$, and if we group the terms with equal data gates we get two ordinary geometric series,
 \[
  \underbrace{t-s^2t\sum_{j\ge0}t^{2j}}_{\text{coefficient of }\mathsf
  X}=0,
@@ -4176,15 +4220,16 @@ ordinary geometric series,
  \underbrace{-s^2\sum_{j\ge0}t^{2j}}_{\text{coefficient of }I}=-1,
  \qquad s^2=1-t^2 .
 \]
-Thus the whole coherent loop returns $-u$. In particular it can never
-return data $1$ on input $0$. With an exact count the exits that
+So the whole coherent loop returns $-u$, and in particular it can never return data $1$ on input
+$0$. With an exact count the exits that
 return $0$ on this input have odd counts, with amplitudes
 $-s^2,-s^2t^2,\ldots$. Their squared magnitudes sum to
 $s^4/(1-t^4)=8/17$. The complementary probability $9/17$ goes to $1$.
 These are the two observations in Figure~\ref{fig:05-flip-walk}.
-If we keep only parity, the even counts carry the same label and their
-amplitudes cancel by the first geometric sum. The odd counts carry the other
-label and add to $-1$. Under measurement, exits at different counts contribute separately to the probabilities above.
+If we keep only the parity, then the even counts carry the same label, and by the first geometric
+sum their amplitudes cancel. The odd counts carry the other label, and they add up to $-1$. Under
+measurement, the exits at different counts contribute separately, which gives the probabilities
+above.
 
 In Figure~\ref{fig:42-elim-flip}, eliminating \code{back 0} leaves
 a self-loop of amplitude $9/25$ on \code{back 1}. Input $0$ sends $4/5$
@@ -4272,11 +4317,11 @@ return ports together, or close one beside a bypass. In each equation we
 regroup the summands to put the return ports last.
 \begin{programfigure}
 \begin{minipage}[c]{.47\linewidth}\centering
-\includegraphics[height=33mm]{figures/78-nested-sheets.pdf}\par
+\includegraphics[height=33mm,alt={Two returning sheets share one body.}]{figures/78-nested-sheets.pdf}\par
 $\Tr^{Z_1}(\Tr^{Z_2}U)=\Tr^{Z_1\oplus Z_2}U$
 \end{minipage}\hfill
 \begin{minipage}[c]{.47\linewidth}\centering
-\includegraphics[height=33mm]{figures/79-case-sheet.pdf}\par
+\includegraphics[height=33mm,alt={A separate sheet passes beside the closed body.}]{figures/79-case-sheet.pdf}\par
 $I\oplus\Tr^YU=\Tr^Y(I\oplus U)$
 \end{minipage}
 \caption{At left, closing $Z_2$ and then $Z_1$ gives the same gate as closing
@@ -4313,7 +4358,7 @@ port first. Then $f$ sends $b^+=f_{11}a^++f_{12}b^-$ to $g$, which returns
 $b^-=g_{21}b^++g_{22}c^-$. Substituting gives
 \[
  b^+=\underbrace{f_{11}a^++f_{12}g_{22}c^-}_{\text{from outside}}
-       +\underbrace{f_{12}g_{21}b^+}_{\text{one trip past the cut}} .
+       +\underbrace{f_{12}g_{21}b^+}_{\mathclap{\text{one trip past the cut}}}.
 \]
 This is the wire equation of Section~\ref{sec:trace}, with $y=b^+$
 and $D=f_{12}g_{21}$. Once we solve it, $f$ and $g$ give the external
@@ -4334,32 +4379,28 @@ Figure~\ref{fig:43-backward-wire} gives $N(L)$ by Theorem~\ref{thm:total}~\cite{
 
 In the sum of $P$ and $Q$, the forward ports occur in the order
 $P^+\oplus Q^+$ and the backward ports in the reverse order $Q^-\oplus P^-$.
-To close the $Y$ wire, the counit bends the forward port $(Y,0)$ onto its
-dual $(0,Y)$ and the unit bends it forward again. Both bends carry $Y$
-unchanged, so composing them with $N(U)$ joins the ports by the
-original trace.
+To close the $Y$ wire, we use the counit to bend the forward port $(Y,0)$ onto its dual $(0,Y)$, and
+the unit to bend it forward again. Both bends carry $Y$ unchanged, and so when we compose them with
+$N(U)$ the ports are joined by the original trace.
 With $\eta_{NY}:(0,0)\to(-Y)\oplus N(Y)$ and
 $\varepsilon_{NY}:N(Y)\oplus(-Y)\to(0,0)$, the four maps compose as follows
 \[
 N(\Tr^YU)=(I_{NX'}\oplus\varepsilon_{NY}) (N(U)\oplus
 I_{-Y})(I_{NX}\oplus\sigma_{-Y,NY}) (I_{NX}\oplus\eta_{NY}).
 \]
-Figure~\ref{fig:43-backward-wire}(b) draws the case $X'=X$. Read its four regions from left to right.
-The cup opens the two ports and the swap puts them in the order
-$N(U)\oplus I_{-Y}$ expects. In each direction $Y$ moves past the zero
-space, so the underlying swap is $I_{Y\oplus Y}$, or
-$I_{X\oplus Y\oplus Y}$ with the external wire. The cap then joins
-the ports. Both bends belong to the compact completion.
+Figure~\ref{fig:43-backward-wire}(b) draws the case $X'=X$. We read its four regions from left to right. First the cup opens the two ports, and then the swap
+puts them in the order that $N(U)\oplus I_{-Y}$ expects. In each direction $Y$ moves past the zero
+space, so the underlying swap is just $I_{Y\oplus Y}$, or $I_{X\oplus Y\oplus Y}$ if we include the
+external wire. Finally the cap joins the ports. Note that both bends belong to the compact
+completion.
 
 \section{A ring realization of the same exits}\label{sec:ring}
 In Figure~\ref{fig:ring-model}, light stays in its waveguide with
 amplitude $t=3/5$ and crosses to the other waveguide with amplitude
-$is=4i/5$~\cite[Eq.~(1)]{HeebnerBoyd99Ring}. The light field extends
-a little beyond each guide, so the fields overlap across the narrow
-gap~\cite{Alsing17RingLoss}. Light crossing into the ring from $u$ keeps
-its direction of travel. It leaves the gap as $d$, comes around again as
-$y$, and the part that crosses back joins the direct light on its way
-to $v$.
+$is=4i/5$~\cite[Eq.~(1)]{HeebnerBoyd99Ring}. The light field extends a little beyond each guide, and this is why the fields overlap across the
+narrow gap~\cite{Alsing17RingLoss}. The light that crosses into the ring from $u$ keeps its
+direction of travel. It leaves the gap as $d$ and comes around again as $y$, and the part of it that
+crosses back joins the direct light on its way to $v$.
 
 We can see where the $i$ comes from by checking the columns, just as we
 did for \code{guardRound}. With through amplitude $t=3/5$ and the same
@@ -4390,49 +4431,49 @@ $(t-az)/(1-taz)$~\cite[Eq.~(6)]{Alsing17RingLoss}. At $z=1$ its difference from 
 $(1+t)(1-a)/(1-ta)$. Thus even small losses matter near $t=1$. When $a=t<1$, the direct
 and returning fields cancel exactly.
 
-For a finite body with the same attenuation $a$ on every return, set $z=w=a$ in the
-inner-product identity of Appendix~\ref{app:deriv}. On unit input $u$ this gives
-$1-\|\Theta(a)u\|^2=(1-a^2)\|F_a u\|^2$. Thus the circulating weight also measures
-sensitivity to a small loss: for $a=1-\epsilon$ the output loses
-$2\epsilon\langle u,Q(1)u\rangle+O(\epsilon^2)$ of its intensity at zero return phase.
-For a fixed body and a small common phase error $\delta$, the amplitude changes to first order by $i\delta LQ(1)$, since the complex derivative at $z=1$ is $\Theta'(1)=LQ(1)$.
+Suppose a finite body has the same attenuation $a$ on every return. Then we can set $z=w=a$ in the
+inner-product identity of Appendix~\ref{app:deriv}, and on unit input $u$ we get
+$1-\|\Theta(a)u\|^2=(1-a^2)\|F_a u\|^2$. So the circulating weight also measures how sensitive the
+loop is to a small loss. For $a=1-\epsilon$ the output loses $2\epsilon\langle
+u,Q(1)u\rangle+O(\epsilon^2)$ of its intensity at zero return phase. Similarly, for a fixed body and
+a small common phase error $\delta$, the amplitude changes to first order by $i\delta LQ(1)$,
+because the complex derivative at $z=1$ is $\Theta'(1)=LQ(1)$.
 
-To read the two right panels of Figure~\ref{fig:22-pulses} from this program, we
-also need to say when each exit reaches the straight guide.
-Write $u(T)$ for the incident field, with time measured relative to the direct path. The copy that makes $k$ trips arrives $k\tau_0$ later with the
-amplitude of exit $k$. The field at the marked port is therefore
+If we want to read the two right panels of Figure~\ref{fig:22-pulses} from this program, we also
+have to say when each exit reaches the straight guide. We write $u(T)$ for the incident field, where
+time is measured relative to the direct path. The copy that makes $k$ trips arrives $k\tau_0$ later,
+and it has the amplitude of exit $k$. So the field at the marked port is
 \[
  v(T)=t\,u(T)-s^2\sum_{k\ge1}t^{k-1}u(T-k\tau_0).
 \]
-Raymer and McKinstrie give this train of delayed copies with the opposite
-overall output sign~\cite[Eqs.~(30)--(33)]{RaymerMcKinstrie13Cavity}.
-If the pulse ends before the first return, the delayed copies arrive separately.
-For a steady wave that completes a whole number of cycles in time $\tau_0$,
-shifting it by any multiple of $\tau_0$ gives back $u(T)$. Their coefficients sum to $-s^2/(1-t)=-8/5$.
-Adding the direct $3/5$ gives the sign returned by the
-program~\cite[Eqs.~(6)--(7)]{Alsing17RingLoss}.
+Raymer and McKinstrie give this train of delayed copies, with the opposite overall output
+sign~\cite[Eqs.~(30)--(33)]{RaymerMcKinstrie13Cavity}. If the pulse ends before the first return,
+the delayed copies arrive separately. Now take a steady wave that completes a whole number of cycles
+in time $\tau_0$. If we shift it by any multiple of $\tau_0$ we get back $u(T)$, so the delayed
+copies all add, and their coefficients sum to $-s^2/(1-t)=-8/5$. Together with the direct $3/5$ this
+gives the sign that the program returns~\cite[Eqs.~(6)--(7)]{Alsing17RingLoss}.
 
-To realize \code{bypassRound}, match the bypass to the straight-through
-path in phase and travel time. Prepare the external qubit in $\ket+$, run the
-two paths, and apply $H$ to compare them. At $z=1$ the ring changes the sign on its path while the bypass preserves it,
+To realize \code{bypassRound}, we match the bypass to the straight-through path in phase and in
+travel time. We prepare the external qubit in $\ket+$, run the two paths, and then apply $H$ to
+compare them. At $z=1$ the ring changes the sign on its path, whereas the bypass preserves it, and
 so the difference port has probability $|1-(-1)|^2/4=1$.
 
-For a short pulse, only the direct field arrives with the bypass.
-Their amplitudes at the difference port are $-t/2$ and $1/2$, so the
-first bin contributes $(1-t)^2/4$. Each later bin contains just one
-delayed exit. The two splitters give its amplitude a factor $1/2$,
-and we add the resulting probabilities.
+For a short pulse, the direct field is the only one that arrives together with the bypass. At the
+difference port their amplitudes are $-t/2$ and $1/2$, so the first bin contributes $(1-t)^2/4$.
+Each later bin contains just one delayed exit, whose amplitude gets a factor $1/2$ from the two
+splitters, and we add the probabilities that result.
 \[
  \Pr(b=1)=\frac14\left((1-t)^2+
                 \sum_{k\ge1}s^4t^{2(k-1)}\right)
 =\frac14\bigl((1-t)^2+1-t^2\bigr)=\frac{1-t}2=\frac15.
 \]
-The bypass thus makes the sign visible in steady light. When only the direct pulse meets the bypass, the arrival bins give the measured row of Table~\ref{tab:three-loops}.
+So the bypass makes the sign visible in steady light. When only the direct pulse meets the bypass,
+the arrival bins give us the measured row of Table~\ref{tab:three-loops}.
 
-A pulse contains a range of frequencies, each with its own round-trip phase
-$\omega\tau_0$. Suppose the incident photon has the same path state $\ket+$
-at every frequency, with frequency distribution $p(\omega)$. We count arrivals
-at the difference port over the entire pulse. Since distinct frequency modes are orthogonal,
+A pulse contains a range of frequencies, and each of them has its own round-trip phase
+$\omega\tau_0$. Suppose that the incident photon has the same path state $\ket+$ at every frequency,
+and that its frequency distribution is $p(\omega)$. We count the arrivals at the difference port
+over the entire pulse. Since distinct frequency modes are orthogonal,
 ignoring frequency adds their probabilities, weighted by $p(\omega)$, giving $\int p(\omega)|1-\Theta_{\rm ring}(e^{i\omega\tau_0})|^2\,d\omega/4$.
 The component at resonance goes entirely to the difference port. For a component
 whose round-trip phase is $\delta$ away from a whole turn, the probability of reaching
@@ -4492,22 +4533,27 @@ $(\Theta(z)u\mp i\Theta(ze^{i\delta})u)/2$. Subtracting their squared norms canc
 The remaining imaginary overlap $\mu=\operatorname{Im}\langle\Theta(z)u,\Theta(ze^{i\delta})u\rangle$
 is $\delta\langle u,Q(z)u\rangle+O(\delta^2)$ by Theorem~\ref{thm:deriv}.
 
-Scoring zero as $+1$ and one as $-1$ gives mean $\mu$ and variance $1-\mu^2$.
-Over $n$ independent runs the mean score divided by $\delta$ has variance
-$(1-\mu^2)/(n\delta^2)$ and bias $O(\delta)$. At a fixed body and phase, taking $\delta$ proportional to $\epsilon$ and $n$ proportional to $\epsilon^{-4}$ gives bias and standard error $O(\epsilon)$.
-Alternatively, subtracting the imbalances at opposite offsets and dividing by $2\delta$ cancels even powers and gives bias $O(\delta^2)$.
+If we score zero as $+1$ and one as $-1$, the score has mean $\mu$ and variance $1-\mu^2$. So over
+$n$ independent runs, the mean score divided by $\delta$ has variance $(1-\mu^2)/(n\delta^2)$ and
+bias $O(\delta)$. For a fixed body and phase, if we take $\delta$ proportional to $\epsilon$ and $n$
+proportional to $\epsilon^{-4}$, both the bias and the standard error are $O(\epsilon)$. Another
+option is to subtract the imbalances at opposite offsets and divide by $2\delta$. This cancels the
+even powers and gives bias $O(\delta^2)$.
 
-At resonance the scalar rotation gives an exact check on the step size. Using the scalar response in the overlap gives
+At resonance we can use the scalar rotation as an exact check on the step size. If we use the scalar
+response in the overlap we get
 \[
  \frac{\mu}{\delta}=\frac{1+t}{1-t}\,
  \frac{\sin\delta/\delta}{1+4t\sin^2(\delta/2)/(1-t)^2}.
 \]
-The first factor is the weight. For the estimate to approach it with vanishing relative error as $t\to1^-$, the phase step must shrink faster than $1-t$.
+Here the first factor is the weight. If we want the estimate to approach it with vanishing relative
+error as $t\to1^-$, then the phase step has to shrink faster than $1-t$.
 
-For phases $1$ and $i$, \code{guardRound} returns $-1$ and $(15-8i)/17$.
-Their overlap $(-15+8i)/17$ gives a probability difference of $8/17$,
-so the caller reads zero with probability $25/34$ and one with $9/34$.
-A quarter turn is a large phase change. Dividing the measured difference by $\pi/2$
-gives $16/(17\pi)$ for this setting. To read the local weight, we repeat the comparison
-with smaller angles $\delta$. The probability difference shrinks, but its ratio to $\delta$ approaches four.
+For the phases $1$ and $i$, \code{guardRound} returns $-1$ and $(15-8i)/17$. Their overlap is
+$(-15+8i)/17$, which gives a probability difference of $8/17$, so the caller reads zero with
+probability $25/34$ and one with probability $9/34$. But a quarter turn is a large phase change, and
+if we divide the measured difference by $\pi/2$ we get $16/(17\pi)$ for this setting. To read the
+local weight we have to repeat the comparison with smaller angles $\delta$. Then the probability
+difference shrinks, but its ratio to $\delta$ approaches four.
 \end{document}
+\typeout{get arXiv to do 4 passes: Label(s) may have changed. Rerun}
